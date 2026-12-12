@@ -84,6 +84,16 @@ nav button.on{color:var(--accent)}
 .graus.int .grau b{font-size:22px}
 .grau i.cancao{font-style:normal;font-size:10.5px;line-height:1.25;color:var(--accent);text-align:center;margin-top:3px;padding:0 4px}
 
+/* progressão: as quatro casas */
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.slot{border:1.5px dashed var(--line-2);border-radius:12px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#FBF5EA;transition:background .15s}
+.slot b{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.1}
+.slot small{font-size:11px;color:var(--muted);text-align:center;line-height:1.25}
+.slot:first-child{border-style:solid;background:var(--teal-soft)}
+.slot.atual{border-style:solid;border-color:var(--accent);background:var(--surface)}
+.slot.certo{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+.slot.errado{border-style:solid;border-color:var(--bad);background:var(--bad-soft)}
+.slot.aceso{outline:3px solid var(--accent);outline-offset:1px}
 /* resposta cantada */
 .canto{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px;border-radius:12px;background:#F3E7D6}
 .mic{width:64px;height:64px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;transition:transform .12s}
@@ -146,7 +156,8 @@ h2.sec:first-child{margin-top:8px}
 <section class="tab on" id="t-treino">
   <div class="fonte">
     <span class="lbl">Treino</span>
-    <div class="seg" id="seg-ex"><button data-v="graus">Graus</button><button data-v="int">Intervalos</button><button data-v="acordes">Acordes</button></div>
+    <div class="seg" id="seg-ex"><button data-v="graus">Graus</button><button data-v="int">Intervalos</button><button data-v="acordes">Acordes</button><button data-v="prog">Progressões</button></div>
+    <div class="seg" id="seg-tet"><button data-v="nao">Tríades</button><button data-v="sim">Tétrades (bossa)</button></div>
     <div class="seg" id="seg-dir"><button data-v="asc">↑ Subindo</button><button data-v="desc">↓ Descendo</button><button data-v="harm">⇅ Juntos</button></div>
     <div class="seg" id="seg-canc"><button data-v="sim">♪ Com músicas</button><button data-v="nao">Sem</button></div>
   </div>
@@ -155,7 +166,7 @@ h2.sec:first-child{margin-top:8px}
     <div class="seg" id="seg-timbre"><button data-v="gtr">Violão</button><button data-v="vox">Voz</button><button data-v="mix">Misturado</button></div>
     <div class="seg" id="seg-reg"><button data-v="m">Grave</button><button data-v="f">Aguda</button></div>
   </div>
-  <div class="fonte">
+  <div class="fonte" id="linha-resp">
     <span class="lbl">Resposta</span>
     <div class="seg" id="seg-resp"><button data-v="botoes">Botões</button><button data-v="repetir" id="b-resp-rep">Repetir cantando</button><button data-v="alvo" id="b-resp-alvo">Cantar o grau</button></div>
   </div>
@@ -173,9 +184,11 @@ h2.sec:first-child{margin-top:8px}
           <button class="chip" id="b-cad">Cadência<kbd>C</kbd></button>
           <button class="chip" id="b-tonica">Tônica<kbd>T</kbd></button>
           <button class="chip" id="b-arp">Uma de cada vez</button>
+          <button class="chip" id="b-apaga">Apagar<kbd>⌫</kbd></button>
         </div>
       </div>
     </div>
+    <div class="slots" id="slots" hidden></div>
     <div class="canto" id="canto" hidden>
       <button class="mic" id="b-mic" aria-label="Cantar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <div><p class="pede" id="pede">Cante a nota</p><p class="lido" id="lido">Toque no microfone e cante.</p></div>
@@ -503,6 +516,61 @@ function acordeVoz(pc, q) {
 const nomeAcorde = (pc, q) => NOMES_SUST[pc] + AC[q].suf;
 
 /* =====================================================================
+   PROGRESSÕES (F4) — ditado de graus: o 1º acorde é sempre o I; você diz os outros três.
+   Gerador por função harmônica (o que costuma vir depois de quê), só com os graus já liberados.
+   ===================================================================== */
+const PG = {
+  I: { st: 0, tri: 'M', tet: '7M', lbl: 'I', sub: 'tônica' },
+  ii: { st: 2, tri: 'm', tet: 'm7', lbl: 'ii', sub: 'pré-dominante' },
+  iii: { st: 4, tri: 'm', tet: 'm7', lbl: 'iii', sub: 'mediante' },
+  IV: { st: 5, tri: 'M', tet: '7M', lbl: 'IV', sub: 'subdominante' },
+  V: { st: 7, tri: 'M', tet: '7', lbl: 'V', sub: 'dominante' },
+  vi: { st: 9, tri: 'm', tet: 'm7', lbl: 'vi', sub: 'relativa menor' },
+  II7: { st: 2, tri: '7', tet: '7', lbl: 'II7', sub: 'dominante do V' },
+  VI7: { st: 9, tri: '7', tet: '7', lbl: 'VI7', sub: 'dominante do ii' },
+  III7: { st: 4, tri: '7', tet: '7', lbl: 'III7', sub: 'dominante do vi' },
+  iv: { st: 5, tri: 'm', tet: 'm7', lbl: 'iv', sub: 'emprestado do menor' },
+  bVII: { st: 10, tri: 'M', tet: '7', lbl: '♭VII', sub: 'emprestado do menor' },
+};
+const ORDEM_PROG = ['I', 'IV', 'V', 'vi', 'ii', 'iii', 'II7', 'VI7', 'III7', 'iv', 'bVII'];
+const SEGUE = {
+  I: ['IV', 'V', 'vi', 'ii', 'iii', 'II7', 'VI7', 'III7', 'iv', 'bVII'],
+  ii: ['V'], iii: ['vi', 'IV'], IV: ['V', 'I', 'ii', 'iv'], V: ['I', 'vi', 'IV'],
+  vi: ['ii', 'IV', 'V', 'iii'], II7: ['V'], VI7: ['ii'], III7: ['vi'], iv: ['I'], bVII: ['I', 'IV'],
+};
+// sorteia uma progressão de 4 acordes começando no I; tenta incluir o grau "alvo" (o que o Leitner pediu)
+function gerarProg(ativos, alvo) {
+  for (let tent = 0; tent < 120; tent++) {
+    const p = ['I'];
+    while (p.length < 4) {
+      const ops = SEGUE[p[p.length - 1]].filter(x => ativos.includes(x));
+      if (!ops.length) break;
+      p.push(rnd(ops));
+    }
+    if (p.length < 4) continue;
+    if (!alvo || p.slice(1).includes(alvo) || tent > 90) return p;
+  }
+  return ['I', 'IV', 'V', 'I'];
+}
+const qualProg = g => S.cfg.tetrades === 'sim' ? PG[g].tet : PG[g].tri;
+// acordes da progressão: no violão, todos na mesma região do braço (como se toca de verdade)
+function vozearProg(tom, graus, timbre) {
+  if (timbre === 'vox') {
+    const [lo] = FAIXA[S.cfg.reg];
+    return graus.map(g => { const pc = (tom + PG[g].st) % 12; let r = lo; while (r % 12 !== pc) r++; return AC[qualProg(g)].iv.map(x => r + x); });
+  }
+  const ref = rnd([1, 3, 5, 7]);
+  return graus.map(g => {
+    const pc = (tom + PG[g].st) % 12, q = qualProg(g), ops = [];
+    for (const f of ['E', 'A']) for (const c of casasAcorde(pc, q, f)) ops.push([f, c]);
+    const d = Math.min(...ops.map(o => Math.abs(o[1] - ref)));
+    const [f, c] = rnd(ops.filter(o => Math.abs(o[1] - ref) === d));
+    return vozeamento(q, f, c);
+  });
+}
+const nomeAcordeProg = (tom, g) => NOMES_SUST[(tom + PG[g].st) % 12] + AC[qualProg(g)].suf;
+
+/* =====================================================================
    TRILHAS — cada uma com seus itens, caixas de Leitner, regra de domínio, confusões e canto
    ===================================================================== */
 const TRILHAS = {
@@ -511,10 +579,11 @@ const TRILHAS = {
   desc: { nome: 'Intervalos descendo', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J'], coisa: 'intervalo', dir: 'desc' },
   harm: { nome: 'Intervalos juntos', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J'], coisa: 'intervalo', dir: 'harm' },
   acordes: { nome: 'Tipos de acorde', ordem: ORDEM_AC, inicio: ['M', 'm', '7'], coisa: 'acorde' },
+  prog: { nome: 'Progressões', ordem: ORDEM_PROG, inicio: ['I', 'IV', 'V'], coisa: 'grau' },
 };
-const abrev = (tk, id) => tk === 'graus' ? G[id].lbl : tk === 'acordes' ? (AC[id].suf || 'M') : I[id].abrev;
-const rotulo = (tk, id) => tk === 'graus' ? G[id].lbl : tk === 'acordes' ? AC[id].nome.toLowerCase() : I[id].nome;
-const cancao = (tk, id) => tk === 'graus' || tk === 'acordes' ? null : (tk === 'desc' ? I[id].desc : I[id].asc);
+const abrev = (tk, id) => tk === 'graus' ? G[id].lbl : tk === 'acordes' ? (AC[id].suf || 'M') : tk === 'prog' ? PG[id].lbl : I[id].abrev;
+const rotulo = (tk, id) => tk === 'graus' ? G[id].lbl : tk === 'acordes' ? AC[id].nome.toLowerCase() : tk === 'prog' ? `${PG[id].lbl} (${PG[id].sub})` : I[id].nome;
+const cancao = (tk, id) => tk === 'asc' || tk === 'harm' ? I[id].asc : tk === 'desc' ? I[id].desc : null;
 
 /* =====================================================================
    ESTADO (localStorage) — v2 por trilhas; a v1 (só graus) é migrada sem perder nada
@@ -524,7 +593,7 @@ const novaTrilha = inicio => ({ ativos: [...inicio], itens: {}, recentes: [], co
 const PADRAO = {
   v: 2, dias: {},
   trilhas: Object.fromEntries(Object.entries(TRILHAS).map(([k, t]) => [k, novaTrilha(t.inicio)])),
-  cfg: { timbre: 'gtr', reg: 'm', vogal: 'a', resolver: true, auto: true, resposta: 'botoes', ex: 'graus', dir: 'asc', cancoes: 'sim' },
+  cfg: { timbre: 'gtr', reg: 'm', vogal: 'a', resolver: true, auto: true, resposta: 'botoes', ex: 'graus', dir: 'asc', cancoes: 'sim', tetrades: 'nao' },
 };
 function migrar(o) {
   if (!o) return null;
@@ -573,7 +642,7 @@ function sortear() {
 function novaPergunta(tocar = true) {
   clearTimeout(avancoTimer);
   pararEscuta();
-  const tk = trilhaAtual(), modo = S.cfg.resposta;
+  const tk = trilhaAtual(), modo = tk === 'prog' ? 'botoes' : S.cfg.resposta; // progressão: só botões
   const id = sortear();
   const timbre = S.cfg.timbre === 'mix' ? rnd(['gtr', 'vox']) : S.cfg.timbre;
   if (tk === 'graus') {
@@ -588,6 +657,13 @@ function novaPergunta(tocar = true) {
     $('#tom').textContent = nomeTom(tom) + ' maior';
     $('#estado').textContent = modo === 'alvo' ? 'Só a cadência; a nota sai da sua voz.'
       : timbre === 'vox' ? 'Cadência no violão, nota na voz.' : 'Cadência e nota no violão.';
+  } else if (tk === 'prog') {
+    let tom; do { tom = Math.floor(Math.random() * 12); } while (tom === ultimoTom);
+    ultimoTom = tom;
+    const graus = gerarProg(TR().ativos, id);
+    Q = { tipo: 'prog', trilha: tk, id, tom, graus, acordes: vozearProg(tom, graus, timbre), resp: ['I'], timbre, modo, respondida: false };
+    $('#tom').textContent = 'Progressão em ' + nomeTom(tom) + ' maior';
+    $('#estado').textContent = 'O 1º acorde é sempre o I. Diga os outros três, em ordem.';
   } else if (tk === 'acordes') {
     const pc = Math.floor(Math.random() * 12);
     const [forma, casa] = escolherForma(pc, id);
@@ -621,6 +697,9 @@ function novaPergunta(tocar = true) {
   $('#b-tonica').hidden = !graus;
   $('#b-arp').hidden = !(acordes || (Q.dir === 'harm' && modo !== 'alvo'));
   $('#b-arp').textContent = acordes ? 'Dedilhado' : 'Uma de cada vez';
+  $('#slots').hidden = tk !== 'prog';
+  $('#b-apaga').hidden = tk !== 'prog';
+  if (tk === 'prog') desenharSlots();
   if (canta) {
     $('#pede').textContent = modo === 'alvo'
       ? (graus ? `Cante o grau ${G[id].lbl} (${G[id].solf})` : acordes ? 'Cante a terça do acorde (no sus4, a 4ª)' : `Cante ${umInt(id)} ${Q.dir === 'desc' ? 'abaixo' : 'acima'}`)
@@ -661,6 +740,85 @@ function acordeComo(q, qual) {
   const [forma, casa] = casas.includes(q.casa) ? [q.forma, q.casa] : escolherForma(q.pc, qual);
   return { ...q, notas: vozeamento(qual, forma, casa) };
 }
+/* ---------- progressão: tocar, casas de resposta, correção */
+function tocarProg(q, t) {
+  const passo = 1.05;
+  q.acordes.forEach((notas, i) => {
+    acenderSlot(i, t);
+    const ult = i === q.acordes.length - 1;
+    if (q.timbre === 'vox') coro(notas, t, (ult ? 1.5 : passo) - 0.12, { reg: S.cfg.reg, vogal: S.cfg.vogal });
+    else batida(notas, t, ult ? 1.8 : passo, 0.55);
+    t += passo;
+  });
+  return t + 0.8;
+}
+function tocarUmAcordeProg(i) {
+  if (!Q || Q.tipo !== 'prog') return;
+  const t = novaTomada(); acenderSlot(i, t);
+  const notas = Q.acordes[i];
+  if (Q.timbre === 'vox') coro(notas, t, 1.3, { reg: S.cfg.reg, vogal: S.cfg.vogal }); else batida(notas, t, 1.8, 0.55);
+}
+function acenderSlot(i, quando) {
+  setTimeout(() => {
+    const s = document.querySelectorAll('#slots .slot')[i];
+    if (!s) return; s.classList.add('aceso'); setTimeout(() => s.classList.remove('aceso'), 600);
+  }, Math.max(0, (quando - audio().currentTime) * 1000));
+}
+function desenharSlots() {
+  const box = $('#slots'); box.innerHTML = '';
+  Q.graus.forEach((g, i) => {
+    const r = Q.resp[i];
+    const s = el('button', 'slot' + (i === Q.resp.length && !Q.respondida ? ' atual' : ''));
+    let html = `<b>${r ? PG[r].lbl : '?'}</b>`;
+    if (Q.respondida) {
+      const ok = r === g;
+      s.classList.add(ok ? 'certo' : 'errado');
+      html += `<small>${ok ? nomeAcordeProg(Q.tom, g) : 'era ' + PG[g].lbl + ' · ' + nomeAcordeProg(Q.tom, g)}</small>`;
+    } else html += `<small>${i === 0 ? 'âncora' : i + 1 + 'º'}</small>`;
+    s.innerHTML = html;
+    s.onclick = () => tocarUmAcordeProg(i);
+    box.appendChild(s);
+  });
+}
+function apagar() {
+  if (!Q || Q.tipo !== 'prog' || Q.respondida || Q.resp.length <= 1) return;
+  Q.resp.pop(); desenharSlots();
+}
+function avaliarProg() {
+  Q.respondida = true;
+  let acertos = 0;
+  for (let i = 1; i < 4; i++) {
+    const certo = Q.resp[i] === Q.graus[i];
+    if (certo) acertos++;
+    registrar(certo, Q.resp[i], Q.graus[i]);
+  }
+  const tudo = acertos === 3;
+  const liberado = checarLiberacao();
+  salvar();
+  desenharSlots();
+  document.querySelectorAll('#graus .grau').forEach(b => b.classList.remove('certo', 'errado'));
+  const nomes = Q.graus.map(g => nomeAcordeProg(Q.tom, g)).join(' – ');
+  const ret = $('#retorno');
+  ret.className = 'retorno on ' + (tudo ? 'ok' : 'no');
+  ret.innerHTML = `<div class="lin"><div>${tudo ? '<b>Os três certos!</b>' : `<b>${acertos} de 3.</b> Ouça de novo acompanhando as casas.`}
+    <br><span style="opacity:.85">${Q.graus.map(g => PG[g].lbl).join(' – ')} · ${nomes}</span></div>
+    <button class="btn" id="b-prox">${liberado ? 'Novo grau →' : 'Próxima'}</button></div>`;
+  $('#b-prox').onclick = () => liberado ? mostrarIntro([liberado], false) : novaPergunta();
+  let t = novaTomada();
+  if (!tudo) t = tocarProg(Q, t);
+  marcarTocando(t);
+  if (S.cfg.auto && tudo && !liberado) avancoTimer = setTimeout(() => novaPergunta(), 1400);
+  desenharMeta();
+}
+function respostaProg(id) {
+  if (Q.respondida) { // depois de corrigir: tocar um grau = ouvir aquele acorde no tom
+    const t = novaTomada(); const [notas] = vozearProg(Q.tom, [id], Q.timbre);
+    if (Q.timbre === 'vox') coro(notas, t, 1.3, { reg: S.cfg.reg, vogal: S.cfg.vogal }); else batida(notas, t, 1.8, 0.55);
+    return;
+  }
+  Q.resp.push(id); desenharSlots();
+  if (Q.resp.length === 4) avaliarProg();
+}
 const intervaloDe = (q, st) => ({ ...q, notas: [q.notas[0], q.dir === 'desc' ? q.notas[0] - st : q.notas[0] + st] });
 
 function marcarTocando(fim) {
@@ -674,7 +832,8 @@ function tocarPergunta() {
   if (Q.tipo === 'graus') {
     t = cadencia(Q.tom, t) + 0.15;
     if (Q.modo !== 'alvo') { tocarNota(Q.midi, t, Q.timbre, 1.1); t += 1.1; }
-  } else if (Q.tipo === 'acorde') t = tocarAcorde(Q, t);
+  } else if (Q.tipo === 'prog') t = tocarProg(Q, t);
+  else if (Q.tipo === 'acorde') t = tocarAcorde(Q, t);
   else if (Q.modo === 'alvo') { tocarNota(Q.ref, t, Q.timbre, 1.0); t += 1.0; }
   else t = tocarIntervalo(Q, t);
   marcarTocando(t);
@@ -725,6 +884,9 @@ function botao(tk, id) {
   if (tk === 'graus') {
     if (ESTAVEIS.has(id)) cls += ' est'; if (CROM.has(id)) cls += ' crom';
     sub = `<small>${G[id].solf}</small>`;
+  } else if (tk === 'prog') {
+    if (['I', 'IV', 'V'].includes(id)) cls += ' est'; if (['II7', 'VI7', 'III7', 'iv', 'bVII'].includes(id)) cls += ' crom';
+    sub = `<small>${PG[id].sub}</small>`;
   } else if (tk === 'acordes') {
     if (id === 'M' || id === 'm') cls += ' est'; if (id === 'dim' || id === 'm7b5') cls += ' crom';
     sub = `<small>${AC[id].nome}</small>`;
@@ -742,7 +904,7 @@ function botao(tk, id) {
 function desenharBotoes() {
   const tk = trilhaAtual(), box = $('#graus'); box.innerHTML = '';
   box.classList.toggle('int', tk !== 'graus');
-  const pos = id => tk === 'graus' ? G[id].st : tk === 'acordes' ? ORDEM_AC.indexOf(id) : I[id].st;
+  const pos = id => tk === 'graus' ? G[id].st : tk === 'acordes' ? ORDEM_AC.indexOf(id) : tk === 'prog' ? PG[id].st + (id.endsWith('7') ? 0.5 : 0) : I[id].st;
   TRILHAS[tk].ordem.slice().sort((a, b) => pos(a) - pos(b))
     .filter(id => TR().ativos.includes(id))
     .forEach(id => { const b = botao(tk, id); b.onclick = () => responder(id); box.appendChild(b); });
@@ -756,21 +918,23 @@ function ouvirItem(id) {
   else tocarIntervalo(intervaloDe(Q, I[id].st), t);
 }
 
-function registrar(certo, marcado) {
-  const tr = TR(), it = item(Q.id);
+// "alvo" = o item que era a resposta (na progressão, cada casa conta como uma resposta)
+function registrar(certo, marcado, alvo = Q.id) {
+  const tr = TR(), it = item(alvo);
   it.n++; if (certo) it.ok++;
   it.hist.push(certo ? 1 : 0); if (it.hist.length > 20) it.hist.shift();
   it.caixa = certo ? Math.min(5, it.caixa + 1) : 1;
   if (it.novo > 0) it.novo--;
   tr.recentes.push(certo ? 1 : 0); if (tr.recentes.length > 20) tr.recentes.shift();
-  if (!certo) { const k = Q.id + '>' + marcado; tr.confusoes[k] = (tr.confusoes[k] || 0) + 1; }
+  if (!certo) { const k = alvo + '>' + marcado; tr.confusoes[k] = (tr.confusoes[k] || 0) + 1; }
   contarDia(certo);
-  tr.ultimos = [Q.id, ...(tr.ultimos || [])].slice(0, 2);
+  tr.ultimos = [alvo, ...(tr.ultimos || [])].slice(0, 2);
 }
 function contarDia(certo) { const d = S.dias[hojeISO()] || (S.dias[hojeISO()] = { n: 0, ok: 0 }); d.n++; if (certo) d.ok++; }
 
 function responder(id) {
   if (!Q) return;
+  if (Q.tipo === 'prog') { respostaProg(id); return; }
   if (Q.respondida) { ouvirItem(id); return; }
   Q.respondida = true;
   const certo = id === Q.id, tk = Q.trilha;
@@ -1012,6 +1176,15 @@ function mostrarIntro(ids, primeira) {
          <p>Um grau novo entra quando você acerta 17 das últimas 20.</p>`
       : `<h2>Grau novo: ${g.lbl} <small style="font-weight:500;color:var(--muted)">(${g.solf})</small></h2>
          <p>Você firmou os graus anteriores. Ouça o <b>${g.lbl}</b> três vezes, sempre resolvendo — depois ele entra misturado com os outros.</p>`;
+  } else if (tk === 'prog') {
+    const g = PG[ids[0]];
+    box.innerHTML = primeira
+      ? `<h2>Progressões: I, IV e V</h2>
+         <p>O violão toca quatro acordes. O <b>primeiro é sempre o I</b> (a casa); você diz o grau dos outros três, em ordem, tocando nos botões. Errou um toque? Use <b>Apagar</b>.</p>
+         <p>Escute o <b>baixo</b>: é ele que diz onde o acorde está. O <b>IV</b> soa como afastar-se da casa, o <b>V</b> como tensão pedindo para voltar ao I.</p>
+         <p>Um grau novo entra quando você acerta 17 das últimas 20 casas.</p>`
+      : `<h2>Grau novo na progressão: ${g.lbl} <small style="font-weight:500;color:var(--muted)">(${g.sub})</small></h2>
+         <p>Você firmou os anteriores. Ouça três progressões com o <b>${g.lbl}</b> — o botão dele acende quando ele toca. Depois ele entra misturado.</p>`;
   } else if (tk === 'acordes') {
     const a = AC[ids[0]];
     box.innerHTML = primeira
@@ -1050,6 +1223,15 @@ function mostrarIntro(ids, primeira) {
         const m = rnd(ops);
         tocarNota(m, t, timbre, 0.9); acender(id, t); t += 1.1;
         t = resolucao(id, m, tom, t, timbre) + 0.5;
+      });
+    } else if (tk === 'prog') {
+      // primeira vez: I–IV–V–I; grau novo: três progressões que o contêm
+      const progs = primeira ? [['I', 'IV', 'V', 'I']] : [0, 1, 2].map(() => gerarProg(TR().ativos, ids[0]));
+      progs.forEach(p => {
+        const tom = Math.floor(Math.random() * 12);
+        const q = { timbre, acordes: vozearProg(tom, p, timbre) };
+        p.forEach((g, i) => acender(g, t + i * 1.05));
+        t = tocarProg(q, t) + 0.6;
       });
     } else if (tk === 'acordes') {
       seq.forEach(id => {
@@ -1101,7 +1283,7 @@ function desenharProgresso() {
       const pct = it && it.hist.length ? Math.round(100 * it.hist.reduce((a, b) => a + b, 0) / it.hist.length) + '%' : '—';
       const l = el('div', 'linha' + (ativo ? '' : ' bloq'));
       l.innerHTML = `<b>${abrev(tk, id)}</b><div><div class="caixas">${[1, 2, 3, 4, 5].map(k => `<i class="${it && it.caixa >= k && it.n ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="sub">${tk === 'graus' ? '' : (tk === 'acordes' ? AC[id].nome : I[id].nome) + ' · '}${ativo ? (it && it.n ? `${it.n} respostas · caixa ${it.caixa} de 5` : 'ainda sem respostas') : 'bloqueado'}</div></div><div class="pct">${pct}</div>`;
+        <div class="sub">${tk === 'graus' ? '' : (tk === 'acordes' ? AC[id].nome : tk === 'prog' ? PG[id].sub : I[id].nome) + ' · '}${ativo ? (it && it.n ? `${it.n} respostas · caixa ${it.caixa} de 5` : 'ainda sem respostas') : 'bloqueado'}</div></div><div class="pct">${pct}</div>`;
       p.appendChild(l);
     });
     const conf = Object.entries(tr.confusoes).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -1181,6 +1363,8 @@ function abrirTrilha() {
   const int = S.cfg.ex === 'int';
   $('#seg-dir').hidden = !int;
   $('#seg-canc').hidden = !int;
+  $('#seg-tet').hidden = tk !== 'prog';
+  $('#linha-resp').hidden = tk === 'prog';   // progressão: só botões
   $('#b-resp-alvo').textContent = tk === 'graus' ? 'Cantar o grau' : tk === 'acordes' ? 'Cantar a terça' : 'Cantar o intervalo';
   $('#b-resp-rep').textContent = tk === 'acordes' ? 'Cantar o baixo' : 'Repetir cantando';
   desenharMeta();
@@ -1195,6 +1379,7 @@ function iniciar() {
   const regVisivel = () => { $('#seg-reg').hidden = S.cfg.timbre === 'gtr' && S.cfg.resposta === 'botoes'; };
   seg('#seg-ex', 'ex', abrirTrilha);
   seg('#seg-dir', 'dir', abrirTrilha);
+  seg('#seg-tet', 'tetrades', () => { if (!$('#pergunta').hidden) { novaPergunta(false); $('#estado').textContent = 'Toque na boca do violão para começar.'; } });
   seg('#seg-canc', 'cancoes', () => { if (!$('#pergunta').hidden) { desenharBotoes(); if (Q && Q.respondida) $('#graus').hidden = false; } });
   seg('#seg-timbre', 'timbre', () => { regVisivel(); refazer(); });
   seg('#seg-reg', 'reg', refazer);
@@ -1210,6 +1395,7 @@ $('#b-nota').onclick = soNota;
 $('#b-cad').onclick = soCadencia;
 $('#b-tonica').onclick = tonica;
 $('#b-arp').onclick = separado;
+$('#b-apaga').onclick = apagar;
 $('#b-mic').onclick = botaoMic;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
@@ -1225,12 +1411,13 @@ document.addEventListener('keydown', e => {
   else if (k === 't') tonica();
   else if (k === 'enter') { e.preventDefault(); const b = $('#b-prox'); if (b) b.click(); else tocarPergunta(); }
   else if (k === 'm' && Q && Q.modo !== 'botoes') botaoMic();
+  else if (k === 'backspace' && Q && Q.tipo === 'prog') { e.preventDefault(); apagar(); }
   else if (/^[1-7]$/.test(k) && Q && Q.tipo === 'graus' && TR().ativos.includes(k) && (Q.modo === 'botoes' || Q.respondida)) responder(k);
 });
 montarLab();
 iniciar();
 // gancho para testes automáticos
-window.__ouvido = { ACORDES, FORMAS_AC, vozeamento, casasAcorde, escolherForma, A, MIC, yin, escutar, avaliarCanto, audio, violao, voz, novaTomada, cordaBuffer, acordeViolao, nomeNota, nomeTom, migrar, estado: () => S, pergunta: () => Q, responder, checarLiberacao, trilha: trilhaAtual };
+window.__ouvido = { PG, gerarProg, vozearProg, ACORDES, FORMAS_AC, vozeamento, casasAcorde, escolherForma, A, MIC, yin, escutar, avaliarCanto, audio, violao, voz, novaTomada, cordaBuffer, acordeViolao, nomeNota, nomeTom, migrar, estado: () => S, pergunta: () => Q, responder, checarLiberacao, trilha: trilhaAtual };
 })();
 </script>
 

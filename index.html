@@ -51,6 +51,35 @@ nav button.on{color:var(--accent)}
 .fonte{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
 .fonte .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
 
+/* escolha do exercício */
+.titulo{font-family:Fraunces,Georgia,serif;font-size:26px;margin:6px 0 4px}
+.sub-titulo{color:var(--muted);font-size:14px;margin:0 0 16px}
+.exs{display:grid;gap:10px}
+.ex{display:flex;gap:14px;align-items:center;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);text-align:left;box-shadow:var(--shadow);width:100%;transition:transform .08s}
+.ex:active{transform:scale(.99)}
+.ex.ultimo{border:2px solid var(--accent)}
+.ex .ico{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font:700 19px Fraunces,Georgia,serif;color:#fff;flex:none}
+.ex .tx{flex:1;min-width:0}
+.ex .tx b{font-size:17px;display:block;font-family:Fraunces,Georgia,serif}
+.ex .tx small{color:var(--muted);font-size:13px;display:block;line-height:1.35;margin-top:1px}
+.ex .tx em{font-style:normal;font-size:12px;color:var(--teal);font-weight:600;display:block;margin-top:5px}
+.ex .seta{color:var(--line-2);font-size:26px;line-height:1}
+/* dentro do exercício */
+.barra-ex{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.voltar{font-size:14px;color:var(--accent);font-weight:600;padding:6px 0;white-space:nowrap}
+#ex-nome{flex:1;text-align:center;font-family:Fraunces,Georgia,serif;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fonte.centro{justify-content:center}
+.fonte.centro:not(:has(.seg:not([hidden]))){display:none}
+.ajustes{margin-bottom:14px;padding:12px 14px}
+.ajustes .fonte{margin:4px 0 10px}
+.nota-aj{font-size:12px;color:var(--muted);margin:0}
+.passo{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);margin:0 0 10px}
+.passo i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+#pergunta > .passo:not(:first-child){margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+#braco-box .passo{margin-top:16px}
+#pedido{font-family:Fraunces,Georgia,serif;font-size:18px;font-weight:600}
+#pergunta .graus{margin-top:10px}
+
 /* cartão da pergunta */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
 .topo{display:flex;align-items:center;gap:18px}
@@ -188,27 +217,46 @@ h2.sec:first-child{margin-top:8px}
 
 <!-- TREINAR -->
 <section class="tab on" id="t-treino">
-  <div class="fonte">
-    <span class="lbl">Treino</span>
-    <div class="seg" id="seg-ex"><button data-v="graus">Graus</button><button data-v="int">Intervalos</button><button data-v="acordes">Acordes</button><button data-v="prog">Progressões</button><button data-v="mel">Melodias</button></div>
+  <!-- escolha do exercício -->
+  <div id="escolha">
+    <h2 class="titulo">O que vamos treinar?</h2>
+    <p class="sub-titulo">Escolha um exercício. O app lembra onde você parou em cada um.</p>
+    <div class="exs" id="exs"></div>
+  </div>
+
+  <!-- dentro do exercício -->
+  <div id="treino" hidden>
+  <div class="barra-ex">
+    <button class="voltar" id="b-voltar">‹ Exercícios</button>
+    <b id="ex-nome">—</b>
+    <button class="chip" id="b-ajustes" aria-expanded="false">⚙ Ajustes</button>
+  </div>
+  <div class="fonte centro">
     <div class="seg" id="seg-tet"><button data-v="nao">Tríades</button><button data-v="sim">Tétrades (bossa)</button></div>
     <div class="seg" id="seg-dir"><button data-v="asc">↑ Subindo</button><button data-v="desc">↓ Descendo</button><button data-v="harm">⇅ Juntos</button></div>
-    <div class="seg" id="seg-canc"><button data-v="sim">♪ Com músicas</button><button data-v="nao">Sem</button></div>
   </div>
-  <div class="fonte">
-    <span class="lbl">Som</span>
-    <div class="seg" id="seg-timbre"><button data-v="gtr">Violão</button><button data-v="vox">Voz</button><button data-v="mix">Misturado</button></div>
-    <div class="seg" id="seg-reg"><button data-v="m">Grave</button><button data-v="f">Aguda</button></div>
-  </div>
-  <div class="fonte" id="linha-resp">
-    <span class="lbl">Resposta</span>
-    <div class="seg" id="seg-resp"><button data-v="botoes">Botões</button><button data-v="repetir" id="b-resp-rep">Repetir cantando</button><button data-v="alvo" id="b-resp-alvo">Cantar o grau</button></div>
-    <div class="seg" id="seg-mresp" hidden><button data-v="botoes">Botões</button><button data-v="tocar">🎸 Tocar de volta</button></div>
+  <div class="card ajustes" id="ajustes" hidden>
+    <div class="fonte">
+      <span class="lbl">Som</span>
+      <div class="seg" id="seg-timbre"><button data-v="gtr">Violão</button><button data-v="vox">Voz</button><button data-v="mix">Misturado</button></div>
+      <div class="seg" id="seg-reg"><button data-v="m">Grave</button><button data-v="f">Aguda</button></div>
+    </div>
+    <div class="fonte" id="linha-resp">
+      <span class="lbl">Responder</span>
+      <div class="seg" id="seg-resp"><button data-v="botoes">Botões</button><button data-v="repetir" id="b-resp-rep">Repetir cantando</button><button data-v="alvo" id="b-resp-alvo">Cantar o grau</button></div>
+      <div class="seg" id="seg-mresp" hidden><button data-v="botoes">Botões</button><button data-v="tocar">🎸 Tocar de volta</button></div>
+    </div>
+    <div class="fonte" id="linha-canc">
+      <span class="lbl">Dicas</span>
+      <div class="seg" id="seg-canc"><button data-v="sim">♪ Músicas nos botões</button><button data-v="nao">Sem</button></div>
+    </div>
+    <p class="nota-aj">Responder cantando ou tocando usa o microfone; o app escuta só depois que o som termina.</p>
   </div>
 
   <div class="card intro" id="intro" hidden></div>
 
   <div class="card" id="pergunta" hidden>
+    <p class="passo"><i>1</i> Ouça</p>
     <div class="topo">
       <button class="boca" id="b-tocar" aria-label="Tocar de novo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
       <div class="info">
@@ -223,17 +271,23 @@ h2.sec:first-child{margin-top:8px}
         </div>
       </div>
     </div>
+    <p class="passo"><i>2</i> <span id="pedido">Responda</span></p>
     <div class="slots" id="slots" hidden></div>
-    <div class="braco-wrap" id="braco-q" hidden></div>
     <div class="canto" id="canto" hidden>
       <button class="mic" id="b-mic" aria-label="Cantar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <div style="flex:1"><p class="pede" id="pede">Cante a nota</p><p class="lido" id="lido">Toque no microfone e cante.</p><div class="afin" id="afin" title="afinação: no meio = afinado"><i></i></div></div>
     </div>
     <div class="graus" id="graus"></div>
     <div class="retorno" id="retorno"></div>
+    <div id="braco-box" hidden>
+      <p class="passo"><i>🎸</i> <span id="braco-tit">Onde fica no braço</span></p>
+      <div class="braco-wrap" id="braco-q"></div>
+      <p class="nota-aj" style="margin-top:6px">Toque nas bolinhas para ouvir.</p>
+    </div>
   </div>
 
   <div class="meta" id="meta"></div>
+  </div>
 </section>
 
 <!-- BRAÇO -->
@@ -800,6 +854,9 @@ function novaPergunta(tocar = true) {
       : graus ? 'Cante a nota que você ouviu' : acordes ? 'Cante a nota mais grave (a fundamental)' : Q.dir === 'harm' ? 'Cante a nota de cima' : 'Cante a segunda nota';
     $('#lido').textContent = MIC.stream ? 'Escuto sozinho quando o som acabar.' : 'Toque no microfone e cante.';
   }
+  $('#pedido').textContent = canta ? (mel ? 'Toque a frase de volta' : 'Responda cantando') : {
+    graus: 'Qual grau é a nota?', mel: 'Quais os graus da frase, em ordem?', prog: 'Quais os graus do 2º, 3º e 4º acordes?',
+    acordes: 'Que tipo de acorde é?' }[tk] || 'Qual é a distância?';
   bracoPergunta(); ponteiro(null);
   if (tocar) tocarPergunta();
 }
@@ -978,32 +1035,24 @@ function desenharBraco(box, { tom = null, mostrar = null, marcas = [], onTap = n
   return els;
 }
 // antes da resposta: graus e melodias mostram o mapa dos graus ativos (tocar nele = responder)
-function bracoPergunta() {
-  const box = $('#braco-q');
-  box.hidden = !(Q.tipo === 'graus' || Q.tipo === 'mel');
-  if (!box.hidden) desenharBraco(box, { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco });
-}
+function bracoPergunta() { $('#braco-box').hidden = true; }
 function tapBraco(p) {
   if (!Q) return;
-  if (!Q.respondida) {
-    if (Q.modo !== 'botoes') return; // respondendo pelo microfone, o braço só se acende depois
-    if (Q.tipo === 'mel') { violao(p.midi, novaTomada(), 0.85, 1.2); respostaMel(p.id); }
-    else responder(p.id);
-    return;
-  }
+  if (!Q.respondida) return; // o braço é retorno: só toca depois da resposta
   violao(p.midi, novaTomada(), 0.85, 1.6);
 }
 // depois da resposta: onde estava a resposta no braço
 function revelarBraco() {
-  const box = $('#braco-q');
+  const box = $('#braco-q'), caixa = $('#braco-box');
+  $('#braco-tit').textContent = Q.tipo === 'acorde' ? 'A forma que tocou' : Q.tipo === 'mel' ? 'O caminho da frase no braço' : 'Onde fica no braço';
   if (Q.tipo === 'graus') {
-    box.hidden = false;
+    caixa.hidden = false;
     desenharBraco(box, { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco, marcas: posicoesDe(noViolao(Q.alvo)).map(p => ({ ...p, cls: 'alvo' })) });
   } else if (Q.tipo === 'mel') {
-    box.hidden = false;
+    caixa.hidden = false;
     desenharBraco(box, { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco, marcas: caminho(Q.notas).map((p, i) => ({ ...p, cls: 'alvo', ord: i + 1 })) });
   } else if (Q.tipo === 'acorde') {
-    box.hidden = false;
+    caixa.hidden = false;
     const marcas = FORMAS_AC[Q.forma][Q.id].map((o, s) => {
       if (o === null) return null;
       const st = ((AFINACAO[s] + Q.casa + o - Q.pc) % 12 + 12) % 12;
@@ -1011,10 +1060,10 @@ function revelarBraco() {
     }).filter(Boolean);
     desenharBraco(box, { marcas });
   } else if (Q.tipo === 'int') {
-    box.hidden = false;
+    caixa.hidden = false;
     const ps = caminho(Q.notas);
     desenharBraco(box, { marcas: ps.map((p, i) => ({ ...p, txt: i ? I[Q.id].abrev : '•', cor: i ? COR_GRAU['5'] : COR_GRAU['1'], cls: 'alvo', ord: i + 1 })) });
-  } else box.hidden = true;
+  } else caixa.hidden = true;
 }
 // ponteiro do medidor: desvio para o semitom mais perto (−50 a +50 cents)
 function ponteiro(m) {
@@ -1133,6 +1182,7 @@ function escutarFrase() {
           const i = Q.ouvidas.length; Q.ouvidas.push(med);
           Q.resp.push(idDoSt(Math.round(med) - Q.tom));
           desenharSlotsMel();
+          $('#braco-box').hidden = false; $('#braco-tit').textContent = 'O que ouvi';
           desenharBraco($('#braco-q'), { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco, marcas: posicoesDe(noViolao(Math.round(med))).map(p => ({ ...p, cls: 'ouvida' })) });
           $('#lido').innerHTML = `Ouvi ${i + 1} de ${L}: <b>${NOMES_SUST[mod12(med)]}</b>`;
           if (Q.resp.length === L) { avaliarMel(); return; }
@@ -1702,6 +1752,29 @@ function montarLab() {
 /* =====================================================================
    INÍCIO, ABAS, ATALHOS
    ===================================================================== */
+const EXERCICIOS = [
+  { ex: 'graus', nome: 'Graus', ico: '1·3·5', cor: '#2F6B63', desc: 'O violão firma o tom; você diz qual grau é a nota.', tks: ['graus'] },
+  { ex: 'mel', nome: 'Melodias', ico: '♪', cor: '#7A4E8C', desc: 'Uma frase curta: diga os graus ou toque de volta no violão.', tks: ['mel'] },
+  { ex: 'int', nome: 'Intervalos', ico: '↕', cor: '#3E6FA0', desc: 'Duas notas: qual a distância entre elas?', tks: ['asc', 'desc', 'harm'] },
+  { ex: 'acordes', nome: 'Acordes', ico: 'C7', cor: '#B4532A', desc: 'Maior, menor, com sétima… que tipo de acorde soou?', tks: ['acordes'] },
+  { ex: 'prog', nome: 'Progressões', ico: 'I–V', cor: '#8A6A2B', desc: 'Quatro acordes em sequência: diga os graus.', tks: ['prog'] },
+];
+function mostrarEscolha() {
+  clearTimeout(avancoTimer); pararEscuta(); novaTomada();
+  $('#treino').hidden = true; $('#escolha').hidden = false;
+  const box = $('#exs'); box.innerHTML = '';
+  EXERCICIOS.forEach(e => {
+    const trs = e.tks.map(k => S.trilhas[k]);
+    const ativos = trs.reduce((a, t) => a + t.ativos.length, 0), total = e.tks.reduce((a, k) => a + TRILHAS[k].ordem.length, 0);
+    const rec = trs.flatMap(t => t.recentes);
+    const usado = trs.some(t => t.introVisto);
+    const linha = usado ? `${ativos} de ${total} liberados${rec.length ? ' · ' + Math.round(100 * rec.reduce((a, b) => a + b, 0) / rec.length) + '% nos últimos' : ''}` : 'Ainda não começou';
+    const b = el('button', 'ex' + (usado && e.ex === S.cfg.ex ? ' ultimo' : ''),
+      `<div class="ico" style="background:${e.cor}">${e.ico}</div><div class="tx"><b>${e.nome}</b><small>${e.desc}</small><em>${usado && e.ex === S.cfg.ex ? 'Continuar · ' : ''}${linha}</em></div><span class="seta">›</span>`);
+    b.onclick = () => { S.cfg.ex = e.ex; salvar(); $('#ajustes').hidden = true; abrirTrilha(); window.scrollTo(0, 0); };
+    box.appendChild(b);
+  });
+}
 function seg(id, chave, aoMudar) {
   const s = $(id);
   const pintar = () => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.cfg[chave]));
@@ -1713,7 +1786,9 @@ function abrirTrilha() {
   const tk = trilhaAtual();
   const int = S.cfg.ex === 'int';
   $('#seg-dir').hidden = !int;
-  $('#seg-canc').hidden = !int;
+  $('#linha-canc').hidden = !int;
+  $('#ex-nome').textContent = (EXERCICIOS.find(e => e.ex === S.cfg.ex) || {}).nome || '';
+  $('#escolha').hidden = true; $('#treino').hidden = false;
   $('#seg-tet').hidden = tk !== 'prog';
   $('#linha-resp').hidden = tk === 'prog';   // progressão: só botões
   $('#seg-resp').hidden = tk === 'mel'; $('#seg-mresp').hidden = tk !== 'mel';
@@ -1729,7 +1804,6 @@ function iniciar() {
   const refazer = () => { if (!$('#pergunta').hidden && Q && !Q.respondida) { novaPergunta(false); $('#estado').textContent = 'Som trocado. Toque na boca do violão.'; } };
   // Grave/Aguda: faixa da voz do app e, quando ele canta, a faixa da voz dele
   const regVisivel = () => { $('#seg-reg').hidden = S.cfg.timbre === 'gtr' && S.cfg.resposta === 'botoes'; };
-  seg('#seg-ex', 'ex', abrirTrilha);
   seg('#seg-dir', 'dir', abrirTrilha);
   seg('#seg-tet', 'tetrades', () => { if (!$('#pergunta').hidden) { novaPergunta(false); $('#estado').textContent = 'Toque na boca do violão para começar.'; } });
   seg('#seg-canc', 'cancoes', () => { if (!$('#pergunta').hidden) { desenharBotoes(); if (Q && Q.respondida) $('#graus').hidden = false; } });
@@ -1747,7 +1821,7 @@ function iniciar() {
   $('#br-tom').onchange = () => { S.cfg.brtom = $('#br-tom').value; salvar(); desenharMapa(); $('#br-lido').textContent = 'Toque numa posição.'; };
   seg('#seg-brmap', 'brmap', desenharMapa);
   $('#br-leg').innerHTML = ['1', '2', '3', '4', '5', '6', '7'].map(id => `<span><i style="background:${COR_GRAU[id]}"></i>${G[id].lbl} ${G[id].solf}</span>`).join('') + '<span>borda branca = cromático</span>';
-  abrirTrilha();
+  mostrarEscolha();
 }
 $('#b-tocar').onclick = tocarPergunta;
 $('#b-nota').onclick = soNota;
@@ -1755,6 +1829,8 @@ $('#b-cad').onclick = soCadencia;
 $('#b-tonica').onclick = tonica;
 $('#b-arp').onclick = separado;
 $('#b-apaga').onclick = apagar;
+$('#b-voltar').onclick = mostrarEscolha;
+$('#b-ajustes').onclick = () => { const a = $('#ajustes'); a.hidden = !a.hidden; $('#b-ajustes').setAttribute('aria-expanded', String(!a.hidden)); };
 $('#br-escala').onclick = tocarEscalaMapa;
 $('#br-cad').onclick = () => cadencia(+S.cfg.brtom, novaTomada());
 $('#b-mic').onclick = botaoMic;

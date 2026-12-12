@@ -77,6 +77,36 @@ nav button.on{color:var(--accent)}
 .grau.est{border-color:#9DC3BB;background:var(--teal-soft)}
 .grau.est b{color:var(--teal)}
 .grau.crom{border-style:dashed}
+.grau.cor{border-color:var(--c);background:color-mix(in srgb,var(--c) 11%,var(--surface))}
+.grau.cor b{color:var(--c)}
+.grau.cor::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);margin-bottom:2px}
+/* braço do violão: casas 0–12, cordas com a 1ª (Mi agudo) em cima, como na tablatura */
+.braco-wrap{margin-top:14px;overflow-x:auto;overflow-y:hidden;border-radius:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.braco{position:relative;height:150px;background:linear-gradient(#6E472A,#57361E);border-radius:10px}
+.braco .traste{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:linear-gradient(90deg,#BDB4A2,#E6DFD0,#A59C8A)}
+.braco .traste.pestana{width:7px;margin-left:-3.5px;background:#EFE8DA}
+.braco .corda{position:absolute;left:0;right:0;transform:translateY(-50%);background:linear-gradient(#F2EBDD,#A89E88);box-shadow:0 1px 1px rgba(0,0,0,.35)}
+.braco .mk{position:absolute;width:10px;height:10px;border-radius:50%;background:#E7D3B5;opacity:.45;transform:translate(-50%,-50%)}
+.braco .pos{position:absolute;width:26px;height:26px;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);padding:0;border:0;z-index:1;transition:transform .12s,opacity .2s}
+.braco .pos.crom{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 2px 6px rgba(0,0,0,.45)}
+.braco .pos.apagado{opacity:.3}
+.braco .pos.alvo{outline:3px solid #FFE3A0;outline-offset:2px;opacity:1;z-index:2}
+.braco .pos.ouvida{outline:3px solid #fff;outline-offset:2px;opacity:1;z-index:2}
+.braco .pos.toca{transform:translate(-50%,-50%) scale(1.4);z-index:3}
+.braco .pos .ord{position:absolute;top:-9px;right:-10px;background:#FFFBF4;color:#2B1B12;border-radius:9px;font-size:9px;padding:0 4px;height:15px;line-height:15px}
+.casasnum{position:relative;height:18px;font-size:10px;color:var(--muted)}
+.casasnum span{position:absolute;top:3px;transform:translateX(-50%)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legenda span{display:flex;align-items:center;gap:5px}
+.legenda i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.sel{padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font:inherit;font-size:14px;color:var(--ink)}
+/* medidor de afinação (resposta pelo microfone) */
+.afin{position:relative;height:14px;border-radius:8px;margin-top:8px;max-width:260px;background:linear-gradient(90deg,var(--bad-soft),var(--ok-soft) 32%,var(--ok-soft) 68%,var(--bad-soft))}
+.afin::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.afin i{position:absolute;top:2px;bottom:2px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink);left:50%;transition:left .08s;opacity:.25}
+.afin.vivo i{opacity:1}
+.slot.cheio{background:var(--c);border-color:var(--c);border-style:solid}
+.slot.cheio b,.slot.cheio small{color:#fff}
 .grau:active{transform:scale(.95)}
 .grau.certo{background:var(--ok-soft);border-color:var(--ok)}
 .grau.errado{background:var(--bad-soft);border-color:var(--bad)}
@@ -96,6 +126,8 @@ nav button.on{color:var(--accent)}
 .slot.certo{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
 .slot.errado{border-style:solid;border-color:var(--bad);background:var(--bad-soft)}
 .slot.aceso{outline:3px solid var(--accent);outline-offset:1px}
+.slots.mel .slot:first-child:not(.atual):not(.cheio):not(.certo):not(.errado){border-style:dashed;background:#FBF5EA}
+.slots.mel .slot.cheio{background:var(--c);border-color:var(--c);border-style:solid}
 /* resposta cantada */
 .canto{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px;border-radius:12px;background:#F3E7D6}
 .mic{width:64px;height:64px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;transition:transform .12s}
@@ -192,15 +224,30 @@ h2.sec:first-child{margin-top:8px}
       </div>
     </div>
     <div class="slots" id="slots" hidden></div>
+    <div class="braco-wrap" id="braco-q" hidden></div>
     <div class="canto" id="canto" hidden>
       <button class="mic" id="b-mic" aria-label="Cantar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <div><p class="pede" id="pede">Cante a nota</p><p class="lido" id="lido">Toque no microfone e cante.</p></div>
+      <div style="flex:1"><p class="pede" id="pede">Cante a nota</p><p class="lido" id="lido">Toque no microfone e cante.</p><div class="afin" id="afin" title="afinação: no meio = afinado"><i></i></div></div>
     </div>
     <div class="graus" id="graus"></div>
     <div class="retorno" id="retorno"></div>
   </div>
 
   <div class="meta" id="meta"></div>
+</section>
+
+<!-- BRAÇO -->
+<section class="tab" id="t-braco">
+  <h2 class="sec">Mapa do braço</h2>
+  <p class="vazio" style="margin:-4px 0 12px">Cada grau tem sempre a mesma cor, em qualquer tom. Toque numa bolinha para ouvir a nota no violão.</p>
+  <div class="fonte">
+    <span class="lbl">Tom</span><select class="sel" id="br-tom"></select>
+    <div class="seg" id="seg-brmap"><button data-v="escala">Escala maior</button><button data-v="meus">Meus graus</button><button data-v="todos">Os 12</button></div>
+  </div>
+  <div class="braco-wrap" id="braco-mapa"></div>
+  <p class="lido" id="br-lido" style="margin:8px 0 0;min-height:22px;color:var(--muted)">Toque numa posição.</p>
+  <div class="acoes" style="margin-top:8px"><button class="chip" id="br-escala">▶ Tocar a escala</button><button class="chip" id="br-cad">▶ Cadência do tom</button></div>
+  <div class="legenda" id="br-leg"></div>
 </section>
 
 <!-- PROGRESSO -->
@@ -225,6 +272,7 @@ h2.sec:first-child{margin-top:8px}
 
 <nav><div class="in">
   <button data-t="t-treino" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Treinar</button>
+  <button data-t="t-braco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 7v10M12 7v10M17 7v10M2 10.5h20M2 13.5h20"/></svg>Braço</button>
   <button data-t="t-prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progresso</button>
   <button data-t="t-sons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2"/></svg>Sons</button>
 </div></nav>
@@ -631,7 +679,7 @@ const novaTrilha = inicio => ({ ativos: [...inicio], itens: {}, recentes: [], co
 const PADRAO = {
   v: 2, dias: {},
   trilhas: Object.fromEntries(Object.entries(TRILHAS).map(([k, t]) => [k, novaTrilha(t.inicio)])),
-  cfg: { timbre: 'gtr', reg: 'm', vogal: 'a', resolver: true, auto: true, resposta: 'botoes', ex: 'graus', dir: 'asc', cancoes: 'sim', tetrades: 'nao', mresp: 'botoes' },
+  cfg: { timbre: 'gtr', reg: 'm', vogal: 'a', resolver: true, auto: true, resposta: 'botoes', ex: 'graus', dir: 'asc', cancoes: 'sim', tetrades: 'nao', mresp: 'botoes', brtom: '0', brmap: 'escala' },
 };
 function migrar(o) {
   if (!o) return null;
@@ -752,6 +800,7 @@ function novaPergunta(tocar = true) {
       : graus ? 'Cante a nota que você ouviu' : acordes ? 'Cante a nota mais grave (a fundamental)' : Q.dir === 'harm' ? 'Cante a nota de cima' : 'Cante a segunda nota';
     $('#lido').textContent = MIC.stream ? 'Escuto sozinho quando o som acabar.' : 'Toque no microfone e cante.';
   }
+  bracoPergunta(); ponteiro(null);
   if (tocar) tocarPergunta();
 }
 
@@ -811,7 +860,7 @@ function acenderSlot(i, quando) {
   }, Math.max(0, (quando - audio().currentTime) * 1000));
 }
 function desenharSlots() {
-  const box = $('#slots'); box.innerHTML = ''; box.style.gridTemplateColumns = '';
+  const box = $('#slots'); box.innerHTML = ''; box.style.gridTemplateColumns = ''; box.classList.remove('mel');
   Q.graus.forEach((g, i) => {
     const r = Q.resp[i];
     const s = el('button', 'slot' + (i === Q.resp.length && !Q.respondida ? ' atual' : ''));
@@ -866,6 +915,138 @@ function respostaProg(id) {
   Q.resp.push(id); desenharSlots();
   if (Q.resp.length === 4) avaliarProg();
 }
+/* =====================================================================
+   BRAÇO DO VIOLÃO — mapa colorido por grau; responde, revela e mostra formas
+   ===================================================================== */
+const COR_GRAU = { '1': '#2F6B63', '2': '#4F8A6E', '3': '#3E6FA0', '4': '#8A6A2B', '5': '#C8962E', '6': '#7A4E8C', '7': '#B4532A',
+  'b2': '#6E9A86', 'b3': '#5F86B3', '#4': '#A98A43', 'b6': '#9774A6', 'b7': '#C9785A' };
+const ROT_ACORDE = { 0: 'R', 3: '♭3', 4: '3', 5: '4', 6: '♭5', 7: '5', 9: '6', 10: '♭7', 11: '7' };
+const noViolao = m => { while (m > 76) m -= 12; while (m < 40) m += 12; return m; };
+const posicoesDe = midi => AFINACAO.map((a, s) => ({ s, f: midi - a })).filter(p => p.f >= 0 && p.f <= 12);
+// uma posição por nota, todas numa mesma região de ~5 casas (como a mão tocaria)
+function caminho(notas) {
+  let melhor = null;
+  for (let r = 0; r <= 8; r++) {
+    let custo = r * 0.01;
+    const ps = notas.map(m => {
+      const ops = posicoesDe(noViolao(m));
+      const d = p => p.f === 0 ? 0.5 : p.f < r ? r - p.f : p.f > r + 4 ? p.f - r - 4 : 0;
+      ops.sort((a, b) => d(a) - d(b) || a.f - b.f);
+      custo += d(ops[0]); return ops[0];
+    });
+    if (!melhor || custo < melhor.c) melhor = { c: custo, ps };
+  }
+  return melhor.ps;
+}
+// desenha o braço em "box"; devolve um mapa "corda:casa" → elemento da bolinha
+function desenharBraco(box, { tom = null, mostrar = null, marcas = [], onTap = null, rolar = true } = {}) {
+  box.innerHTML = '';
+  const OW = 34, FW = 50, H = 150, W = OW + 12 * FW;
+  const x = f => f === 0 ? OW / 2 : OW + (f - 0.5) * FW, y = s => 14 + (5 - s) * ((H - 28) / 5);
+  const b = el('div', 'braco'); b.style.width = W + 'px';
+  for (let k = 0; k <= 12; k++) { const t = el('div', 'traste' + (k === 0 ? ' pestana' : '')); t.style.left = (OW + k * FW) + 'px'; b.appendChild(t); }
+  [3, 5, 7, 9].forEach(f => { const m = el('div', 'mk'); m.style.left = x(f) + 'px'; m.style.top = '50%'; b.appendChild(m); });
+  [(y(1) + y(2)) / 2, (y(3) + y(4)) / 2].forEach(t => { const m = el('div', 'mk'); m.style.left = x(12) + 'px'; m.style.top = t + 'px'; b.appendChild(m); });
+  AFINACAO.forEach((a, s) => { const c = el('div', 'corda'); c.style.top = y(s) + 'px'; c.style.height = (3.2 - s * 0.4) + 'px'; b.appendChild(c); });
+  const mk = new Map();
+  marcas.forEach(m => { const k = m.s + ':' + m.f, j = mk.get(k); if (j) { if (m.ord) j.ord = j.ord ? j.ord + '·' + m.ord : m.ord; } else mk.set(k, { ...m }); });
+  const els = new Map();
+  AFINACAO.forEach((a, s) => {
+    for (let f = 0; f <= 12; f++) {
+      const midi = a + f, id = tom === null ? null : idDoSt(midi - tom), m = mk.get(s + ':' + f);
+      if (!m && !(mostrar && id && mostrar.includes(id))) continue;
+      const p = el('button', 'pos');
+      p.textContent = m && m.txt != null ? m.txt : G[id].lbl;
+      p.style.background = (m && m.cor) || COR_GRAU[id] || '#76604F';
+      if (id && CROM.has(id) && !(m && m.cor)) p.classList.add('crom');
+      if (marcas.length && !m && mostrar) p.classList.add('apagado');
+      if (m && m.cls) p.classList.add(m.cls);
+      if (m && m.ord) p.appendChild(el('span', 'ord', m.ord));
+      p.style.left = x(f) + 'px'; p.style.top = y(s) + 'px';
+      p.setAttribute('aria-label', `${NOMES_SUST[midi % 12]}, corda ${6 - s}, casa ${f}`);
+      p.onclick = () => onTap ? onTap({ s, f, midi, id }) : violao(midi, novaTomada(), 0.85, 1.6);
+      b.appendChild(p); els.set(s + ':' + f, p);
+    }
+  });
+  const nums = el('div', 'casasnum'); nums.style.width = W + 'px';
+  [0, 3, 5, 7, 9, 12].forEach(f => { const n = el('span', '', f === 0 ? 'solta' : f); n.style.left = x(f) + 'px'; nums.appendChild(n); });
+  box.append(b, nums);
+  if (rolar) {
+    if (marcas.length) { const xs = marcas.map(m => x(m.f)); box.scrollLeft = Math.max(0, (Math.min(...xs) + Math.max(...xs)) / 2 - box.clientWidth / 2); }
+    else box.scrollLeft = 0;
+  }
+  return els;
+}
+// antes da resposta: graus e melodias mostram o mapa dos graus ativos (tocar nele = responder)
+function bracoPergunta() {
+  const box = $('#braco-q');
+  box.hidden = !(Q.tipo === 'graus' || Q.tipo === 'mel');
+  if (!box.hidden) desenharBraco(box, { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco });
+}
+function tapBraco(p) {
+  if (!Q) return;
+  if (!Q.respondida) {
+    if (Q.modo !== 'botoes') return; // respondendo pelo microfone, o braço só se acende depois
+    if (Q.tipo === 'mel') { violao(p.midi, novaTomada(), 0.85, 1.2); respostaMel(p.id); }
+    else responder(p.id);
+    return;
+  }
+  violao(p.midi, novaTomada(), 0.85, 1.6);
+}
+// depois da resposta: onde estava a resposta no braço
+function revelarBraco() {
+  const box = $('#braco-q');
+  if (Q.tipo === 'graus') {
+    box.hidden = false;
+    desenharBraco(box, { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco, marcas: posicoesDe(noViolao(Q.alvo)).map(p => ({ ...p, cls: 'alvo' })) });
+  } else if (Q.tipo === 'mel') {
+    box.hidden = false;
+    desenharBraco(box, { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco, marcas: caminho(Q.notas).map((p, i) => ({ ...p, cls: 'alvo', ord: i + 1 })) });
+  } else if (Q.tipo === 'acorde') {
+    box.hidden = false;
+    const marcas = FORMAS_AC[Q.forma][Q.id].map((o, s) => {
+      if (o === null) return null;
+      const st = ((AFINACAO[s] + Q.casa + o - Q.pc) % 12 + 12) % 12;
+      return { s, f: Q.casa + o, txt: ROT_ACORDE[st] || '?', cor: COR_GRAU[idDoSt(st)], cls: st === 0 ? 'alvo' : '' };
+    }).filter(Boolean);
+    desenharBraco(box, { marcas });
+  } else if (Q.tipo === 'int') {
+    box.hidden = false;
+    const ps = caminho(Q.notas);
+    desenharBraco(box, { marcas: ps.map((p, i) => ({ ...p, txt: i ? I[Q.id].abrev : '•', cor: i ? COR_GRAU['5'] : COR_GRAU['1'], cls: 'alvo', ord: i + 1 })) });
+  } else box.hidden = true;
+}
+// ponteiro do medidor: desvio para o semitom mais perto (−50 a +50 cents)
+function ponteiro(m) {
+  const a = $('#afin'); if (!a) return;
+  if (m == null) { a.classList.remove('vivo'); return; }
+  a.classList.add('vivo'); a.querySelector('i').style.left = (50 + (m - Math.round(m)) * 100) + '%';
+}
+/* ---------- aba Braço: mapa do tom */
+function desenharMapa() {
+  const tom = +S.cfg.brtom, modo = S.cfg.brmap;
+  const mostrar = modo === 'todos' ? GRAUS.map(g => g.id) : modo === 'meus' ? S.trilhas.graus.ativos : ['1', '2', '3', '4', '5', '6', '7'];
+  const onTap = p => {
+    violao(p.midi, novaTomada(), 0.85, 1.6);
+    $('#br-lido').innerHTML = `<b style="color:${COR_GRAU[p.id]}">${nomeNota(tom, p.id)}</b> — grau ${G[p.id].lbl} (${G[p.id].solf}) · corda ${6 - p.s}, ${p.f ? 'casa ' + p.f : 'solta'}`;
+  };
+  desenharBraco($('#braco-mapa'), { tom, mostrar, onTap });
+  return { tom, onTap };
+}
+function tocarEscalaMapa() {
+  const tom = +S.cfg.brtom;
+  let base = 45; while (base % 12 !== tom) base++;
+  const notas = [0, 2, 4, 5, 7, 9, 11, 12].map(x => base + x);
+  const ps = caminho(notas);
+  const els = desenharBraco($('#braco-mapa'), { tom, mostrar: ['1', '2', '3', '4', '5', '6', '7'], marcas: ps.map((p, i) => ({ ...p, ord: i + 1 })) });
+  let t = novaTomada(); const t0 = audio().currentTime;
+  notas.forEach((m, i) => {
+    violao(m, t, 0.85, 0.9);
+    const e = els.get(ps[i].s + ':' + ps[i].f);
+    setTimeout(() => { e && e.classList.add('toca'); setTimeout(() => e && e.classList.remove('toca'), 380); }, (t - t0) * 1000);
+    t += 0.42;
+  });
+}
 /* ---------- melodia: tocar, casas, resposta por botão ou tocando de volta */
 function tocarMel(q, t, comCadencia = true) {
   if (comCadencia) t = cadencia(q.tom, t) + 0.25;
@@ -873,7 +1054,7 @@ function tocarMel(q, t, comCadencia = true) {
   return t + 0.4;
 }
 function desenharSlotsMel() {
-  const box = $('#slots'); box.innerHTML = '';
+  const box = $('#slots'); box.innerHTML = ''; box.classList.add('mel');
   const L = Q.notas.length;
   box.style.gridTemplateColumns = `repeat(${L <= 4 ? L : Math.ceil(L / 2)},1fr)`;
   Q.notas.forEach((m, i) => {
@@ -884,7 +1065,7 @@ function desenharSlotsMel() {
       const ok = r === g;
       s.classList.add(ok ? 'certo' : 'errado');
       html += `<small>${ok ? nomeNota(Q.tom, g) : 'era ' + G[g].lbl + ' · ' + nomeNota(Q.tom, g)}</small>`;
-    } else html += `<small>${i + 1}ª</small>`;
+    } else { html += `<small>${i + 1}ª</small>`; if (r) { s.classList.add('cheio'); s.style.setProperty('--c', COR_GRAU[r]); } }
     s.innerHTML = html;
     s.onclick = () => { const t = novaTomada(); acenderSlot(i, t); tocarNota(m, t, Q.timbre, 0.8); };
     box.appendChild(s);
@@ -915,6 +1096,7 @@ function avaliarMel() {
   const liberado = Q.modo === 'botoes' ? checarLiberacao() : null;
   salvar();
   desenharSlotsMel();
+  revelarBraco();
   $('#graus').hidden = false;
   document.querySelectorAll('#graus .grau').forEach(b => b.classList.remove('certo', 'errado'));
   const ret = $('#retorno');
@@ -941,7 +1123,7 @@ function escutarFrase() {
     MIC.an.getFloatTimeDomainData(MIC.buf);
     const f = yin(MIC.buf, sr);
     if (f && f > 65 && f < 1100) {
-      janela.push(mDeHz(f)); if (janela.length > 5) janela.shift();
+      janela.push(mDeHz(f)); if (janela.length > 5) janela.shift(); ponteiro(janela[janela.length - 1]);
       if (janela.length === 5) {
         const med = [...janela].sort((a, b) => a - b)[2];
         const firme = janela.every(v => Math.abs(v - med) < 0.5);
@@ -951,6 +1133,7 @@ function escutarFrase() {
           const i = Q.ouvidas.length; Q.ouvidas.push(med);
           Q.resp.push(idDoSt(Math.round(med) - Q.tom));
           desenharSlotsMel();
+          desenharBraco($('#braco-q'), { tom: Q.tom, mostrar: TR().ativos, onTap: tapBraco, marcas: posicoesDe(noViolao(Math.round(med))).map(p => ({ ...p, cls: 'ouvida' })) });
           $('#lido').innerHTML = `Ouvi ${i + 1} de ${L}: <b>${NOMES_SUST[mod12(med)]}</b>`;
           if (Q.resp.length === L) { avaliarMel(); return; }
         } else if (firme) silencio = 0;
@@ -1043,6 +1226,7 @@ function botao(tk, id) {
   }
   const b = el('button', cls, `<b>${abrev(tk, id)}</b>${sub}`);
   b.dataset.id = id;
+  if (ehGrau(tk)) { b.classList.add('cor'); b.style.setProperty('--c', COR_GRAU[id]); }
   return b;
 }
 function desenharBotoes() {
@@ -1133,6 +1317,7 @@ function responder(id) {
     avancoTimer = setTimeout(() => novaPergunta(), Math.max(700, (t - audio().currentTime) * 1000 + 600));
   }
   desenharMeta();
+  revelarBraco();
 }
 
 // regra de domínio: 17 de 20 nas últimas respostas e cada item ativo respondido ao menos 4 vezes
@@ -1214,7 +1399,7 @@ function escutar() {
     MIC.an.getFloatTimeDomainData(MIC.buf);
     const f = yin(MIC.buf, sr);
     if (f && f > 65 && f < 1100) {
-      const m = mDeHz(f); lidas.push(m);
+      const m = mDeHz(f); lidas.push(m); ponteiro(m);
       $('#lido').innerHTML = `Ouvindo: <b>${NOMES_SUST[mod12(m)]}</b>`;
     } else if (lidas.length && lidas.length < 4) lidas.length = 0; // ruído solto não conta
     const ult = lidas.slice(-9);
@@ -1305,6 +1490,7 @@ function avaliarCanto(m) {
   marcarTocando(t);
   if (S.cfg.auto && certo) avancoTimer = setTimeout(() => novaPergunta(), Math.max(700, (t - audio().currentTime) * 1000 + 700));
   desenharMeta();
+  revelarBraco();
 }
 
 /* ---------- apresentação: primeira vez na trilha (3 itens) ou item novo (bloco curto de 3 escutas) */
@@ -1555,6 +1741,12 @@ function iniciar() {
     if (!$('#pergunta').hidden) { novaPergunta(false); $('#estado').textContent = 'Resposta trocada. Toque na boca do violão.'; }
   });
   regVisivel();
+  // aba Braço
+  $('#br-tom').innerHTML = TONS.map((n, i) => `<option value="${i}">${nomeTom(i)} maior</option>`).join('');
+  $('#br-tom').value = S.cfg.brtom;
+  $('#br-tom').onchange = () => { S.cfg.brtom = $('#br-tom').value; salvar(); desenharMapa(); $('#br-lido').textContent = 'Toque numa posição.'; };
+  seg('#seg-brmap', 'brmap', desenharMapa);
+  $('#br-leg').innerHTML = ['1', '2', '3', '4', '5', '6', '7'].map(id => `<span><i style="background:${COR_GRAU[id]}"></i>${G[id].lbl} ${G[id].solf}</span>`).join('') + '<span>borda branca = cromático</span>';
   abrirTrilha();
 }
 $('#b-tocar').onclick = tocarPergunta;
@@ -1563,11 +1755,14 @@ $('#b-cad').onclick = soCadencia;
 $('#b-tonica').onclick = tonica;
 $('#b-arp').onclick = separado;
 $('#b-apaga').onclick = apagar;
+$('#br-escala').onclick = tocarEscalaMapa;
+$('#br-cad').onclick = () => cadencia(+S.cfg.brtom, novaTomada());
 $('#b-mic').onclick = botaoMic;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === b.dataset.t));
   if (b.dataset.t === 't-prog') desenharProgresso();
+  if (b.dataset.t === 't-braco') desenharMapa();
   window.scrollTo(0, 0);
 });
 document.addEventListener('keydown', e => {
@@ -1584,7 +1779,7 @@ document.addEventListener('keydown', e => {
 montarLab();
 iniciar();
 // gancho para testes automáticos
-window.__ouvido = { gerarMel, idDoSt, avaliarMel, PG, gerarProg, vozearProg, ACORDES, FORMAS_AC, vozeamento, casasAcorde, escolherForma, A, MIC, yin, escutar, avaliarCanto, audio, violao, voz, novaTomada, cordaBuffer, acordeViolao, nomeNota, nomeTom, migrar, estado: () => S, pergunta: () => Q, responder, checarLiberacao, trilha: trilhaAtual };
+window.__ouvido = { caminho, posicoesDe, desenharBraco, desenharMapa, revelarBraco, gerarMel, idDoSt, avaliarMel, PG, gerarProg, vozearProg, ACORDES, FORMAS_AC, vozeamento, casasAcorde, escolherForma, A, MIC, yin, escutar, avaliarCanto, audio, violao, voz, novaTomada, cordaBuffer, acordeViolao, nomeNota, nomeTom, migrar, estado: () => S, pergunta: () => Q, responder, checarLiberacao, trilha: trilhaAtual };
 })();
 </script>
 

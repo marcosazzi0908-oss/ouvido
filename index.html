@@ -713,9 +713,9 @@ function gerarMel(tom, ativos, alvo, L, timbre) {
    ===================================================================== */
 const TRILHAS = {
   graus: { nome: 'Graus em contexto', ordem: ORDEM, inicio: ['1', '3', '5'], coisa: 'grau' },
-  asc: { nome: 'Intervalos subindo', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J'], coisa: 'intervalo', dir: 'asc' },
-  desc: { nome: 'Intervalos descendo', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J'], coisa: 'intervalo', dir: 'desc' },
-  harm: { nome: 'Intervalos juntos', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J'], coisa: 'intervalo', dir: 'harm' },
+  asc: { nome: 'Intervalos subindo', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J', '4J', '2M'], coisa: 'intervalo', dir: 'asc' },
+  desc: { nome: 'Intervalos descendo', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J', '4J', '2M'], coisa: 'intervalo', dir: 'desc' },
+  harm: { nome: 'Intervalos juntos', ordem: ORDEM_INT, inicio: ['3M', '5J', '8J', '4J', '2M'], coisa: 'intervalo', dir: 'harm' },
   acordes: { nome: 'Tipos de acorde', ordem: ORDEM_AC, inicio: ['M', 'm', '7'], coisa: 'acorde' },
   prog: { nome: 'Progressões', ordem: ORDEM_PROG, inicio: ['I', 'IV', 'V'], coisa: 'grau' },
   mel: { nome: 'Melodias', ordem: ORDEM_MEL, inicio: ['1', '2', '3'], coisa: 'grau' },
@@ -750,7 +750,14 @@ function migrar(o) {
 }
 function normalizar(o) {
   const p = structuredClone(PADRAO);
-  return { ...p, ...o, trilhas: { ...p.trilhas, ...o.trilhas }, cfg: { ...p.cfg, ...o.cfg } };
+  const n = { ...p, ...o, trilhas: { ...p.trilhas, ...o.trilhas }, cfg: { ...p.cfg, ...o.cfg } };
+  // itens que passaram a fazer parte do começo da trilha (ex.: 2ª maior e 4ª justa nos intervalos)
+  // entram no progresso salvo como novos, com o reforço das primeiras vezes
+  Object.entries(TRILHAS).forEach(([k, t]) => {
+    const tr = n.trilhas[k];
+    t.inicio.forEach(id => { if (!tr.ativos.includes(id)) { tr.ativos.push(id); tr.itens[id] = { caixa: 1, n: 0, ok: 0, hist: [], novo: 8 }; } });
+  });
+  return n;
 }
 let S = carregar();
 function carregar() {
@@ -1588,9 +1595,9 @@ function mostrarIntro(ids, primeira) {
   } else {
     const it = I[ids[0]], c = cancao(tk, ids[0]);
     box.innerHTML = primeira
-      ? `<h2>${TRILHAS[tk].nome}: 3ª maior, 5ª justa e oitava</h2>
+      ? `<h2>${TRILHAS[tk].nome}: 2ª maior, 3ª maior, 4ª justa, 5ª justa e oitava</h2>
          <p>O app toca duas notas ${verbo}, e você diz a <b>distância</b> entre elas. Sem tom de referência: aqui o ouvido mede o salto.</p>
-         <p>Começamos pelos três mais fáceis de separar. Embaixo de cada botão aparece uma música que ${dir === 'harm' ? 'começa com esse salto (cante as duas notas em sequência)' : 'começa com esse salto'}; ela some quando o intervalo firmar.</p>
+         <p>Começamos pelos cinco mais comuns nas melodias. Embaixo de cada botão aparece uma música que ${dir === 'harm' ? 'começa com esse salto (cante as duas notas em sequência)' : 'começa com esse salto'}; ela some quando o intervalo firmar.</p>
          <p>Um intervalo novo entra quando você acerta 17 das últimas 20.</p>`
       : `<h2>Intervalo novo: ${it.nome}</h2>
          <p>Você firmou os anteriores. Ouça a <b>${it.nome}</b> três vezes, partindo de notas diferentes${c ? ` — lembra o começo de <b>${c}</b>` : ''}. Depois ela entra misturada.</p>`;

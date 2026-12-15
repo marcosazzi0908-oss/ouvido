@@ -847,7 +847,8 @@ function gerarMel(tom, ativos, alvo, L, timbre) {
     const ns = [rnd(acordeI.length ? acordeI : pool)];
     while (ns.length < L) {
       const p = ns[ns.length - 1];
-      const cand = pool.filter(c => c !== p && Math.abs(c - p) <= 7);
+      let cand = pool.filter(c => c !== p && Math.abs(c - p) <= 7);
+      if (!cand.length) cand = pool.filter(c => c !== p).sort((a, b) => Math.abs(a - p) - Math.abs(b - p)).slice(0, 2); // nota isolada na ponta da faixa
       const pesos = cand.map(c => { const d = Math.abs(c - p); return d <= 2 ? 5 : d <= 4 ? 3 : 1; });
       let r = Math.random() * pesos.reduce((a, b) => a + b, 0), esc = cand[cand.length - 1];
       for (let i = 0; i < cand.length; i++) { r -= pesos[i]; if (r <= 0) { esc = cand[i]; break; } }

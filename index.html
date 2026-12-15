@@ -440,12 +440,13 @@ function novaTomada() {
   return c.currentTime + 0.06;
 }
 
-function cordaBuffer(midi) {
+function cordaBuffer(midi, longo = false) {
   const c = audio(), sr = c.sampleRate;
-  if (A.cache.has(midi)) return A.cache.get(midi);
+  const chave = longo ? midi + 'L' : midi;
+  if (A.cache.has(chave)) return A.cache.get(chave);
   const f = hz(midi);
-  const t60 = Math.max(1.3, Math.min(4.2, 4.2 - (midi - 40) * 0.09));
-  const dur = Math.min(t60 + 0.3, 3.6);
+  const t60 = Math.max(1.3, Math.min(4.2, 4.2 - (midi - 40) * 0.09)) * (longo ? 2.2 : 1);
+  const dur = Math.min(t60 + 0.3, longo ? 5 : 3.6);
   const n = Math.floor(sr * dur);
   const y = new Float32Array(n);
   const P = sr / f - 0.5;               // o filtro de média soma meio sample de atraso
@@ -470,13 +471,13 @@ function cordaBuffer(midi) {
   let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(y[i]));
   const g = 0.6 / (pk || 1); for (let i = 0; i < n; i++) y[i] *= g;
   const buf = c.createBuffer(1, n, sr); buf.copyToChannel(y, 0);
-  A.cache.set(midi, buf);
+  A.cache.set(chave, buf);
   return buf;
 }
 
-function violao(midi, when, vel = 0.8, corte = 0) {
+function violao(midi, when, vel = 0.8, corte = 0, longo = false) {
   const c = audio();
-  const src = c.createBufferSource(); src.buffer = cordaBuffer(midi);
+  const src = c.createBufferSource(); src.buffer = cordaBuffer(midi, longo);
   const g = c.createGain(); g.gain.value = vel;
   src.connect(g).connect(A.take.g);
   src.start(when);
@@ -591,8 +592,8 @@ function ondaDe(chave, amps) {
   return A.ondas[chave] = audio().createPeriodicWave(re, im);
 }
 // um instrumento tocando uma nota; dur = quanto tempo fica soando (0 = deixar morrer naturalmente)
-function instrumento(inst, midi, when, vel = 0.8, dur = 0) {
-  if (inst === 'gtr') { violao(midi, when, vel, dur); return; }
+function instrumento(inst, midi, when, vel = 0.8, dur = 0, longo = false) {
+  if (inst === 'gtr') { violao(midi, when, vel, dur, longo); return; }
   if (inst === 'vox') { voz(midi, when, dur || 1, { reg: S.cfg.reg, vogal: S.cfg.vogal, vel: vel * 0.85 }); return; }
   if (inst === 'coral') { coro([midi, midi, midi], when, dur || 1, { reg: S.cfg.reg, vogal: S.cfg.vogal }); return; }
   const c = audio(), f = hz(midi), dest = A.take.i;
@@ -609,7 +610,7 @@ function instrumento(inst, midi, when, vel = 0.8, dur = 0) {
   let parar;
   if (inst === 'piano') {
     // parciais levemente inarmônicas, cada uma decaindo mais rápido que a de baixo
-    const t60 = Math.max(1.2, 5 - (midi - 40) * 0.07), B = 0.0004;
+    const t60 = Math.max(1.2, 5 - (midi - 40) * 0.07) * (longo ? 1.6 : 1), B = 0.0004;
     const soma = c.createGain(); soma.gain.value = 0.22;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 9 * (0.6 + vel)); lp.Q.value = 0.3;
     soma.connect(lp).connect(env);
@@ -617,7 +618,7 @@ function instrumento(inst, midi, when, vel = 0.8, dur = 0) {
       const k = i + 1, o = osc('sine', f * k * Math.sqrt(1 + B * k * k)), g = c.createGain();
       const td = t60 / (1 + i * 0.9);
       g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(a, when + 0.004);
-      g.gain.exponentialRampToValueAtTime(a * 0.35, when + 0.25 / (1 + i * 0.3));
+      g.gain.exponentialRampToValueAtTime(a * (longo ? 0.6 : 0.35), when + 0.25 / (1 + i * 0.3));
       g.gain.exponentialRampToValueAtTime(0.0001, when + td);
       o.connect(g).connect(soma);
     });
@@ -648,7 +649,7 @@ function instrumento(inst, midi, when, vel = 0.8, dur = 0) {
     const ng = c.createGain(); ng.gain.value = 0.02; n.connect(bp).connect(ng).connect(env); fim.push(n);
     parar = sustenta({ ataque: 0.07, solta: 0.12 });
   } else { // marimba: fundamental + parciais de barra (4x e 10x) que somem rápido
-    const td = Math.max(0.5, 1.6 - (midi - 45) * 0.025);
+    const td = Math.max(0.5, 1.6 - (midi - 45) * 0.025) * (longo ? 1.8 : 1);
     [[1, 1, td], [3.93, 0.22, td * 0.25], [9.2, 0.08, td * 0.08]].forEach(([r, a, d]) => {
       const o = osc('sine', f * r), g = c.createGain();
       g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(a * 0.3, when + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, when + d);
@@ -1035,22 +1036,23 @@ function novaPergunta(tocar = true) {
   if (tocar) tocarPergunta();
 }
 
-function tocarNota(m, when, timbre, dur = 1.0) {
+function tocarNota(m, when, timbre, dur = 1.0, longo = false) {
   if (timbre === 'vox') voz(m, when, dur, { reg: S.cfg.reg, vogal: S.cfg.vogal });
   else if (timbre === 'coral') coro([m, m, m], when, dur, { reg: S.cfg.reg, vogal: S.cfg.vogal });
-  else instrumento(timbre || 'gtr', m, when, 0.85, timbre === 'gtr' || !timbre ? dur + 0.6 : dur);
+  else instrumento(timbre || 'gtr', m, when, 0.85, timbre === 'gtr' || !timbre ? dur + 0.6 : dur, longo);
 }
 // toca o intervalo de q (melódico ou harmônico); devolve o tempo final
+const DUR_INT = { um: 1.2, passo: 1.3, dois: 1.6 };   // segundos: 1ª nota, início da 2ª, 2ª nota
 function tocarIntervalo(q, t) {
   if (q.dir === 'harm') {
-    if (ehVoz(q.timbre)) coro(q.notas, t, 1.4, { reg: S.cfg.reg, vogal: S.cfg.vogal });
-    else if (q.timbre === 'gtr') { violao(q.notas[0], t, 0.8, 1.8); violao(q.notas[1], t + 0.015, 0.8, 1.8); }
-    else q.notas.forEach(m => instrumento(q.timbre, m, t, 0.6, 1.4));
-    return t + 1.5;
+    if (ehVoz(q.timbre)) coro(q.notas, t, 2.4, { reg: S.cfg.reg, vogal: S.cfg.vogal });
+    else if (q.timbre === 'gtr') { violao(q.notas[0], t, 0.8, 3.0, true); violao(q.notas[1], t + 0.015, 0.8, 3.0, true); }
+    else q.notas.forEach(m => instrumento(q.timbre, m, t, 0.6, 2.4, true));
+    return t + 2.6;
   }
-  tocarNota(q.notas[0], t, q.timbre, 0.7);
-  tocarNota(q.notas[1], t + 0.8, q.timbre, 0.9);
-  return t + 1.8;
+  tocarNota(q.notas[0], t, q.timbre, DUR_INT.um, true);
+  tocarNota(q.notas[1], t + DUR_INT.passo, q.timbre, DUR_INT.dois, true);
+  return t + DUR_INT.passo + DUR_INT.dois + 0.2;
 }
 // acorde batido (padrão) ou dedilhado; na voz, coro
 function tocarAcorde(q, t, dedilhado = false) {
@@ -1279,13 +1281,13 @@ function tocarEscalaMapa() {
   });
 }
 /* ---------- comparar intervalos: uma nota de partida, N intervalos subindo; a resposta é a ordem */
+function tocarParComp(q, id, t) { tocarNota(q.raiz, t, q.timbre, 1.0, true); tocarNota(q.raiz + I[id].st, t + 1.1, q.timbre, 1.4, true); }
 function tocarComp(q, t) {
-  tocarNota(q.raiz, t, q.timbre, 0.9); t += 1.2;            // a nota de partida, sozinha
+  tocarNota(q.raiz, t, q.timbre, 1.4, true); t += 1.8;            // a nota de partida, sozinha
   q.ids.forEach((id, i) => {
     acenderSlot(i, t);
-    tocarNota(q.raiz, t, q.timbre, 0.5);
-    tocarNota(q.raiz + I[id].st, t + 0.55, q.timbre, 0.8);
-    t += 1.9;
+    tocarParComp(q, id, t);
+    t += 2.9;
   });
   return t;
 }
@@ -1301,12 +1303,12 @@ function desenharSlotsComp() {
     if (Q.respondida) { const ok = r === g; s.classList.add(ok ? 'certo' : 'errado'); html += `<small>${ok ? I[g].nome : 'era ' + I[g].abrev}</small>`; }
     else html += `<small>${i + 1}º</small>`;
     s.innerHTML = html;
-    s.onclick = () => { const t = novaTomada(); acenderSlot(i, t); tocarNota(Q.raiz, t, Q.timbre, 0.5); tocarNota(Q.raiz + I[g].st, t + 0.55, Q.timbre, 0.8); };
+    s.onclick = () => { const t = novaTomada(); acenderSlot(i, t); tocarParComp(Q, g, t); };
     box.appendChild(s);
   });
 }
 function respostaComp(id) {
-  if (Q.respondida) { const t = novaTomada(); tocarNota(Q.raiz, t, Q.timbre, 0.5); tocarNota(Q.raiz + I[id].st, t + 0.55, Q.timbre, 0.8); return; }
+  if (Q.respondida) { const t = novaTomada(); tocarParComp(Q, id, t); return; }
   if (Q.resp.includes(id)) return; // cada intervalo aparece uma vez
   Q.resp.push(id); desenharSlotsComp();
   document.querySelectorAll('#graus .grau').forEach(b => b.classList.toggle('usado', Q.resp.includes(b.dataset.id)));

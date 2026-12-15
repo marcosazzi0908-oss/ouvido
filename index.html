@@ -88,6 +88,17 @@ nav button.on{color:var(--accent)}
 .qtd button{width:34px;height:34px;border-radius:50%;background:var(--surface);font-size:20px;font-weight:700;color:var(--accent);box-shadow:var(--shadow)}
 .qtd button:disabled{opacity:.35}
 .qtd span{padding:0 12px;font-size:14px;font-weight:600}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#comp-sel{margin-bottom:12px}
+.sel-int{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sel-int .sel{border:1px solid var(--line-2);border-radius:10px;padding:7px 2px;background:var(--surface);display:flex;flex-direction:column;align-items:center}
+.sel-int .sel b{font:700 16px Fraunces,Georgia,serif}
+.sel-int .sel small{font-size:10.5px;color:var(--muted);line-height:1.15;text-align:center}
+.sel-int .sel.on{background:#3E6FA0;border-color:#3E6FA0;color:#fff}
+.sel-int .sel.on small{color:#DCE7F3}
+.seg.inst{display:grid;grid-template-columns:repeat(3,1fr);border-radius:14px;width:100%;gap:3px}
+.seg.inst button{border-radius:11px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;font-size:13px}
+.seg.inst button span{font-size:19px;line-height:1.2}
 /* dentro do exercício */
 .barra-ex{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .voltar{font-size:14px;color:var(--accent);font-weight:600;padding:6px 0;white-space:nowrap}
@@ -266,13 +277,15 @@ h2.sec:first-child{margin-top:8px}
   <div class="barra-sessao"><i id="ex-barra"></i></div>
   <div class="fonte centro">
     <div class="qtd" id="comp-qtd" hidden><button id="comp-menos" aria-label="Menos intervalos">−</button><span id="comp-n">2 intervalos</span><button id="comp-mais" aria-label="Mais intervalos">+</button></div>
+    <button class="chip" id="comp-escolher" hidden>🎯 Escolher intervalos</button>
     <div class="seg" id="seg-tet"><button data-v="nao">Tríades</button><button data-v="sim">Tétrades (bossa)</button></div>
     <div class="seg" id="seg-dir"><button data-v="asc">↑ Subindo</button><button data-v="desc">↓ Descendo</button><button data-v="harm">⇅ Juntos</button></div>
   </div>
+  <div class="card" id="comp-sel" hidden></div>
   <div class="card ajustes" id="ajustes" hidden>
     <div class="fonte">
       <span class="lbl">Som</span>
-      <div class="seg" id="seg-timbre"><button data-v="gtr">Violão</button><button data-v="vox">Voz</button><button data-v="mix">Misturado</button></div>
+      <div class="seg inst" id="seg-timbre"></div>
       <div class="seg" id="seg-reg"><button data-v="m">Grave</button><button data-v="f">Aguda</button></div>
     </div>
     <div class="fonte" id="linha-resp">
@@ -353,6 +366,8 @@ h2.sec:first-child{margin-top:8px}
     <div class="acoes" id="lab-acordes"></div></div>
   <div class="card lab"><h3>🎸 Cadência I–IV–V7–I</h3><p>É o que abre cada pergunta, num tom sorteado.</p>
     <div class="acoes"><button class="chip" id="lab-cad">Tocar cadência</button></div></div>
+  <div class="card lab"><h3>🎹 Outros instrumentos</h3><p>Escala e acorde em cada instrumento. Escolha o som do treino em ⚙ Ajustes.</p>
+    <div class="acoes" id="lab-inst"></div></div>
   <div class="card lab"><h3>🎙️ Voz — escala cantada</h3><p>Escala maior em voz grave e aguda, nas vogais a, o e u.</p>
     <div class="acoes" id="lab-voz"></div></div>
   <div class="card lab"><h3>🎙️ Coro — acordes em voz</h3><p>Cada nota do acorde é uma voz.</p>
@@ -399,6 +414,9 @@ function audio() {
     A.gtrBus.connect(b1).connect(b2).connect(b3).connect(comp);
     A.voxBus = c.createGain(); A.voxBus.gain.value = 0.9;
     A.voxBus.connect(comp);
+    A.instBus = c.createGain(); A.instBus.gain.value = 0.9;
+    const rev = c.createBiquadFilter(); rev.type = 'highshelf'; rev.frequency.value = 5000; rev.gain.value = -4;
+    A.instBus.connect(rev).connect(comp);
     // onda glotal
     const N = 48, re = new Float32Array(N), im = new Float32Array(N);
     for (let k = 1; k < N; k++) im[k] = 1 / Math.pow(k, 1.65);
@@ -413,12 +431,12 @@ function novaTomada() {
   pararEscuta(); // o app nunca escuta enquanto toca
   if (A.take) {
     const old = A.take, t = c.currentTime;
-    for (const g of [old.g, old.v]) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.06); }
-    setTimeout(() => { old.g.disconnect(); old.v.disconnect(); }, 200);
+    for (const g of [old.g, old.v, old.i]) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.06); }
+    setTimeout(() => { old.g.disconnect(); old.v.disconnect(); old.i.disconnect(); }, 200);
   }
-  const g = c.createGain(), v = c.createGain();
-  g.connect(A.gtrBus); v.connect(A.voxBus);
-  A.take = { g, v };
+  const g = c.createGain(), v = c.createGain(), i = c.createGain();
+  g.connect(A.gtrBus); v.connect(A.voxBus); i.connect(A.instBus);
+  A.take = { g, v, i };
   return c.currentTime + 0.06;
 }
 
@@ -530,17 +548,116 @@ function acordeViolao(pc, q) {
   const usaE = fE <= fA, base = usaE ? fE : fA, forma = FORMAS[q][usaE ? 'E' : 'A'];
   return forma.map((o, i) => o === null ? null : AFINACAO[i] + base + o).filter(x => x !== null);
 }
-function batida(notas, when, corte = 0, vel = 0.55) {
-  notas.forEach((m, i) => violao(m, when + i * 0.017, vel * (1 - i * 0.04), corte ? corte - i * 0.017 : 0));
+function batida(notas, when, corte = 0, vel = 0.55, inst = 'gtr') {
+  const esp = inst === 'gtr' ? 0.017 : inst === 'piano' || inst === 'marimba' ? 0.006 : 0;
+  const v = inst === 'gtr' ? vel : vel * Math.min(1, 2.4 / notas.length);
+  notas.forEach((m, i) => instrumento(inst, m, when + i * esp, v * (1 - i * 0.04), corte ? corte - i * esp : (inst === 'gtr' ? 0 : 1.6)));
 }
 function coro(notas, when, dur, opt = {}) {
   notas.forEach((m, i) => voz(m, when + i * 0.01, dur, { ...opt, vel: 0.42, cents: (i % 2 ? 4 : -4) }));
 }
-function cadencia(pc, when) {
+function cadencia(pc, when, inst = 'gtr') {
   const passo = 0.62;
   [[pc, 'maj'], [pc + 5, 'maj'], [pc + 7, 'dom7'], [pc, 'maj']].forEach(([p, q], i) =>
-    batida(acordeViolao(p % 12, q), when + i * passo, i < 3 ? passo : 1.1));
+    batida(acordeViolao(p % 12, q), when + i * passo, i < 3 ? passo : 1.1, 0.55, ehVoz(inst) ? 'gtr' : inst));
   return when + 3 * passo + 0.95;
+}
+
+/* ---------- outros instrumentos (síntese própria, sem gravações) */
+const INSTRUMENTOS = [
+  { v: 'gtr', nome: 'Violão', ico: '🎸' },
+  { v: 'piano', nome: 'Piano', ico: '🎹' },
+  { v: 'orgao', nome: 'Órgão', ico: '⛪' },
+  { v: 'cordas', nome: 'Cordas', ico: '🎻' },
+  { v: 'flauta', nome: 'Flauta', ico: '🪈' },
+  { v: 'marimba', nome: 'Marimba', ico: '🥢' },
+  { v: 'vox', nome: 'Voz', ico: '🎙️' },
+  { v: 'coral', nome: 'Coral', ico: '👥' },
+  { v: 'mix', nome: 'Variar', ico: '🎲' },
+];
+const ehVoz = t => t === 'vox' || t === 'coral';
+const nomeInst = v => (INSTRUMENTOS.find(i => i.v === v) || INSTRUMENTOS[0]).nome;
+function ruido() {
+  if (A.ruido) return A.ruido;
+  const c = audio(), n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return A.ruido = b;
+}
+function ondaDe(chave, amps) {
+  A.ondas = A.ondas || {};
+  if (A.ondas[chave]) return A.ondas[chave];
+  const re = new Float32Array(amps.length + 1), im = new Float32Array(amps.length + 1);
+  amps.forEach((a, k) => im[k + 1] = a);
+  return A.ondas[chave] = audio().createPeriodicWave(re, im);
+}
+// um instrumento tocando uma nota; dur = quanto tempo fica soando (0 = deixar morrer naturalmente)
+function instrumento(inst, midi, when, vel = 0.8, dur = 0) {
+  if (inst === 'gtr') { violao(midi, when, vel, dur); return; }
+  if (inst === 'vox') { voz(midi, when, dur || 1, { reg: S.cfg.reg, vogal: S.cfg.vogal, vel: vel * 0.85 }); return; }
+  if (inst === 'coral') { coro([midi, midi, midi], when, dur || 1, { reg: S.cfg.reg, vogal: S.cfg.vogal }); return; }
+  const c = audio(), f = hz(midi), dest = A.take.i;
+  const env = c.createGain(); env.connect(dest);
+  const fim = [];
+  const osc = (tipo, freq, onda) => { const o = c.createOscillator(); if (onda) o.setPeriodicWave(onda); else o.type = tipo; o.frequency.value = freq; fim.push(o); return o; };
+  const sustenta = d => { // ataque, sustentação e soltura
+    env.gain.setValueAtTime(0.0001, when);
+    env.gain.linearRampToValueAtTime(vel, when + d.ataque);
+    env.gain.setValueAtTime(vel, when + Math.max(d.ataque, (dur || 1)));
+    env.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(d.ataque, (dur || 1)) + d.solta);
+    return when + Math.max(d.ataque, (dur || 1)) + d.solta + 0.05;
+  };
+  let parar;
+  if (inst === 'piano') {
+    // parciais levemente inarmônicas, cada uma decaindo mais rápido que a de baixo
+    const t60 = Math.max(1.2, 5 - (midi - 40) * 0.07), B = 0.0004;
+    const soma = c.createGain(); soma.gain.value = 0.22;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 9 * (0.6 + vel)); lp.Q.value = 0.3;
+    soma.connect(lp).connect(env);
+    [1, 0.55, 0.32, 0.22, 0.13, 0.09, 0.05].forEach((a, i) => {
+      const k = i + 1, o = osc('sine', f * k * Math.sqrt(1 + B * k * k)), g = c.createGain();
+      const td = t60 / (1 + i * 0.9);
+      g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(a, when + 0.004);
+      g.gain.exponentialRampToValueAtTime(a * 0.35, when + 0.25 / (1 + i * 0.3));
+      g.gain.exponentialRampToValueAtTime(0.0001, when + td);
+      o.connect(g).connect(soma);
+    });
+    // martelo
+    const n = c.createBufferSource(); n.buffer = ruido(); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.min(6000, f * 4); bp.Q.value = 1;
+    const ng = c.createGain(); ng.gain.setValueAtTime(0.25, when); ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
+    n.connect(bp).connect(ng).connect(env); n.start(when); n.stop(when + 0.06);
+    env.gain.setValueAtTime(vel, when);
+    const ate = dur ? when + dur : when + t60;
+    if (dur) { env.gain.setValueAtTime(vel, ate); env.gain.exponentialRampToValueAtTime(0.0001, ate + 0.25); }
+    parar = Math.min(ate + 0.3, when + t60 + 0.1);
+  } else if (inst === 'orgao') {
+    const o1 = osc(null, f, ondaDe('orgao', [1, 0.7, 0.35, 0.45, 0, 0.25, 0, 0.18])), o2 = osc('sine', f / 2);
+    const g2 = c.createGain(); g2.gain.value = 0.35;
+    const g = c.createGain(); g.gain.value = 0.2; o1.connect(g); o2.connect(g2).connect(g); g.connect(env);
+    parar = sustenta({ ataque: 0.02, solta: 0.08 });
+  } else if (inst === 'cordas') {
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(5000, f * 6); lp.Q.value = 0.5;
+    const g = c.createGain(); g.gain.value = 0.18; lp.connect(g).connect(env);
+    const lfo = osc('sine', 5.2), lg = c.createGain(); lg.gain.setValueAtTime(0, when); lg.gain.linearRampToValueAtTime(f * 0.006, when + 0.4); lfo.connect(lg);
+    [-7, 0, 7].forEach(ct => { const o = osc('sawtooth', f * Math.pow(2, ct / 1200)); lg.connect(o.frequency); o.connect(lp); });
+    parar = sustenta({ ataque: 0.14, solta: 0.3 });
+  } else if (inst === 'flauta') {
+    const o = osc(null, f, ondaDe('flauta', [1, 0.12, 0.05, 0.02])), g = c.createGain(); g.gain.value = 0.17;
+    const lfo = osc('sine', 4.8), lg = c.createGain(); lg.gain.setValueAtTime(0, when); lg.gain.linearRampToValueAtTime(f * 0.004, when + 0.5); lfo.connect(lg).connect(o.frequency);
+    o.connect(g).connect(env);
+    const n = c.createBufferSource(); n.buffer = ruido(); n.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 2;
+    const ng = c.createGain(); ng.gain.value = 0.02; n.connect(bp).connect(ng).connect(env); fim.push(n);
+    parar = sustenta({ ataque: 0.07, solta: 0.12 });
+  } else { // marimba: fundamental + parciais de barra (4x e 10x) que somem rápido
+    const td = Math.max(0.5, 1.6 - (midi - 45) * 0.025);
+    [[1, 1, td], [3.93, 0.22, td * 0.25], [9.2, 0.08, td * 0.08]].forEach(([r, a, d]) => {
+      const o = osc('sine', f * r), g = c.createGain();
+      g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(a * 0.3, when + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, when + d);
+      o.connect(g).connect(env);
+    });
+    env.gain.value = vel;
+    parar = when + td + 0.05;
+  }
+  fim.forEach(o => { o.start(when); o.stop(parar); });
 }
 
 /* =====================================================================
@@ -696,7 +813,7 @@ function gerarProg(ativos, alvo) {
 const qualProg = g => S.cfg.tetrades === 'sim' ? PG[g].tet : PG[g].tri;
 // acordes da progressão: no violão, todos na mesma região do braço (como se toca de verdade)
 function vozearProg(tom, graus, timbre) {
-  if (timbre === 'vox') {
+  if (ehVoz(timbre)) {
     const [lo] = FAIXA[S.cfg.reg];
     return graus.map(g => { const pc = (tom + PG[g].st) % 12; let r = lo; while (r % 12 !== pc) r++; return AC[qualProg(g)].iv.map(x => r + x); });
   }
@@ -720,7 +837,7 @@ const ORDEM_MEL = ['1', '2', '3', '5', '4', '6', '7', 'b7', 'b3', 'b6', '#4', 'b
 const idDoSt = st => GRAUS.find(g => g.st === ((st % 12) + 12) % 12).id;
 function gerarMel(tom, ativos, alvo, L, timbre) {
   let lo, hi, base;
-  if (timbre === 'vox') { [lo, hi] = FAIXA[S.cfg.reg]; base = lo; while (base % 12 !== tom) base++; }
+  if (ehVoz(timbre)) { [lo, hi] = FAIXA[S.cfg.reg]; base = lo; while (base % 12 !== tom) base++; }
   else { base = 52; while (base % 12 !== tom) base++; lo = base - 5; hi = base + 14; }
   const stAt = new Set(ativos.map(id => G[id].st));
   const pool = []; for (let m = lo; m <= hi; m++) if (stAt.has(((m - tom) % 12 + 12) % 12)) pool.push(m);
@@ -770,7 +887,7 @@ const novaTrilha = inicio => ({ ativos: [...inicio], itens: {}, recentes: [], co
 const PADRAO = {
   v: 2, dias: {},
   trilhas: Object.fromEntries(Object.entries(TRILHAS).map(([k, t]) => [k, novaTrilha(t.inicio)])),
-  cfg: { timbre: 'gtr', reg: 'm', vogal: 'a', resolver: true, auto: true, resposta: 'botoes', ex: 'graus', dir: 'asc', cancoes: 'sim', tetrades: 'nao', mresp: 'botoes', brtom: '0', brmap: 'escala', compN: '2' },
+  cfg: { timbre: 'gtr', reg: 'm', vogal: 'a', resolver: true, auto: true, resposta: 'botoes', ex: 'graus', dir: 'asc', cancoes: 'sim', tetrades: 'nao', mresp: 'botoes', brtom: '0', brmap: 'escala', compN: '2', compSel: [] },
 };
 function migrar(o) {
   if (!o) return null;
@@ -827,15 +944,16 @@ function novaPergunta(tocar = true) {
   clearTimeout(avancoTimer);
   pararEscuta();
   const tk = trilhaAtual(), modo = tk === 'prog' || tk === 'comp' ? 'botoes' : tk === 'mel' ? S.cfg.mresp : S.cfg.resposta; // progressão: só botões
-  const id = sortear();
-  const timbre = S.cfg.timbre === 'mix' ? rnd(['gtr', 'vox']) : S.cfg.timbre;
+  let id = sortear();
+  const timbre = S.cfg.timbre === 'mix' ? rnd(['gtr', 'gtr', 'piano', 'orgao', 'cordas', 'flauta', 'marimba', 'vox', 'coral']) : S.cfg.timbre;
   if (tk === 'comp') {
-    const N = Math.min(+S.cfg.compN || 2, TR().ativos.length);
-    const resto = TR().ativos.filter(x => x !== id).sort(() => Math.random() - 0.5);
+    const base = poolComp(); if (!base.includes(id)) id = rnd(base);
+    const N = Math.min(+S.cfg.compN || 2, base.length);
+    const resto = base.filter(x => x !== id).sort(() => Math.random() - 0.5);
     const ids = [id]; while (ids.length < N) ids.push(resto.shift());
     ids.sort(() => Math.random() - 0.5);
     const maxSt = Math.max(...ids.map(x => I[x].st));
-    const [lo, hi] = timbre === 'vox' ? FAIXA[S.cfg.reg] : FAIXA.gtrInt;
+    const [lo, hi] = ehVoz(timbre) ? FAIXA[S.cfg.reg] : FAIXA.gtrInt;
     const raiz = lo + Math.floor(Math.random() * (hi - maxSt - lo + 1));
     Q = { tipo: 'comp', trilha: tk, id, ids, raiz, notas: [raiz, ...ids.map(x => raiz + I[x].st)], resp: [], timbre, modo, respondida: false };
     $('#tom').textContent = 'Partida: ' + NOMES_SUST[raiz % 12];
@@ -859,7 +977,7 @@ function novaPergunta(tocar = true) {
     Q = { tipo: 'graus', trilha: tk, id, tom, midi, alvo: midi, timbre, modo, respondida: false };
     $('#tom').textContent = nomeTom(tom) + ' maior';
     $('#estado').textContent = modo === 'alvo' ? 'Só a cadência; a nota sai da sua voz.'
-      : timbre === 'vox' ? 'Cadência no violão, nota na voz.' : 'Cadência e nota no violão.';
+      : ehVoz(timbre) ? 'Cadência no violão, nota na voz.' : timbre === 'gtr' ? 'Cadência e nota no violão.' : 'Cadência e nota: ' + nomeInst(timbre).toLowerCase() + '.';
   } else if (tk === 'prog') {
     let tom; do { tom = Math.floor(Math.random() * 12); } while (tom === ultimoTom);
     ultimoTom = tom;
@@ -870,7 +988,7 @@ function novaPergunta(tocar = true) {
   } else if (tk === 'acordes') {
     const pc = Math.floor(Math.random() * 12);
     const [forma, casa] = escolherForma(pc, id);
-    const notas = timbre === 'vox' ? acordeVoz(pc, id) : vozeamento(id, forma, casa);
+    const notas = ehVoz(timbre) ? acordeVoz(pc, id) : vozeamento(id, forma, casa);
     // canto: "repetir" = o baixo (fundamental); "alvo" = a terça (a 4ª no sus4), na faixa da voz dele
     const [lo, hi] = FAIXA[S.cfg.reg];
     const alvoPc = modo === 'alvo' ? (pc + AC[id].terca) % 12 : pc;
@@ -881,7 +999,7 @@ function novaPergunta(tocar = true) {
   } else {
     const st = I[id].st, dir = TRILHAS[tk].dir;
     // cantando, as duas notas ficam na faixa da voz dele
-    const [lo, hi] = modo !== 'botoes' || timbre === 'vox' ? FAIXA[S.cfg.reg] : FAIXA.gtrInt;
+    const [lo, hi] = modo !== 'botoes' || ehVoz(timbre) ? FAIXA[S.cfg.reg] : FAIXA.gtrInt;
     const baixa = lo + Math.floor(Math.random() * (hi - st - lo + 1));
     const notas = dir === 'desc' ? [baixa + st, baixa] : [baixa, baixa + st];
     Q = { tipo: 'int', trilha: tk, id, st, dir, notas, ref: notas[0], alvo: notas[1], timbre, modo, respondida: false };
@@ -918,13 +1036,15 @@ function novaPergunta(tocar = true) {
 
 function tocarNota(m, when, timbre, dur = 1.0) {
   if (timbre === 'vox') voz(m, when, dur, { reg: S.cfg.reg, vogal: S.cfg.vogal });
-  else violao(m, when, 0.85, dur + 0.6);
+  else if (timbre === 'coral') coro([m, m, m], when, dur, { reg: S.cfg.reg, vogal: S.cfg.vogal });
+  else instrumento(timbre || 'gtr', m, when, 0.85, timbre === 'gtr' || !timbre ? dur + 0.6 : dur);
 }
 // toca o intervalo de q (melódico ou harmônico); devolve o tempo final
 function tocarIntervalo(q, t) {
   if (q.dir === 'harm') {
-    if (q.timbre === 'vox') coro(q.notas, t, 1.4, { reg: S.cfg.reg, vogal: S.cfg.vogal });
-    else { violao(q.notas[0], t, 0.8, 1.8); violao(q.notas[1], t + 0.015, 0.8, 1.8); }
+    if (ehVoz(q.timbre)) coro(q.notas, t, 1.4, { reg: S.cfg.reg, vogal: S.cfg.vogal });
+    else if (q.timbre === 'gtr') { violao(q.notas[0], t, 0.8, 1.8); violao(q.notas[1], t + 0.015, 0.8, 1.8); }
+    else q.notas.forEach(m => instrumento(q.timbre, m, t, 0.6, 1.4));
     return t + 1.5;
   }
   tocarNota(q.notas[0], t, q.timbre, 0.7);
@@ -933,16 +1053,16 @@ function tocarIntervalo(q, t) {
 }
 // acorde batido (padrão) ou dedilhado; na voz, coro
 function tocarAcorde(q, t, dedilhado = false) {
-  if (q.timbre === 'vox') {
+  if (ehVoz(q.timbre)) {
     if (dedilhado) { q.notas.forEach((m, i) => voz(m, t + i * 0.45, 0.42, { reg: S.cfg.reg, vogal: S.cfg.vogal })); return t + q.notas.length * 0.45 + 0.2; }
     coro(q.notas, t, 1.6, { reg: S.cfg.reg, vogal: S.cfg.vogal }); return t + 1.8;
   }
-  if (dedilhado) { q.notas.forEach((m, i) => violao(m, t + i * 0.22, 0.7, 2.6 - i * 0.22)); return t + q.notas.length * 0.22 + 1.2; }
-  batida(q.notas, t, 2.0, 0.6); return t + 2.0;
+  if (dedilhado) { q.notas.forEach((m, i) => instrumento(q.timbre, m, t + i * 0.22, 0.7, 2.6 - i * 0.22)); return t + q.notas.length * 0.22 + 1.2; }
+  batida(q.notas, t, 2.0, 0.6, q.timbre); return t + 2.0;
 }
 // o mesmo acorde (fundamental e região) com outra qualidade, para comparar
 function acordeComo(q, qual) {
-  if (q.timbre === 'vox') return { ...q, notas: acordeVoz(q.pc, qual) };
+  if (ehVoz(q.timbre)) return { ...q, notas: acordeVoz(q.pc, qual) };
   const casas = casasAcorde(q.pc, qual, q.forma);
   const [forma, casa] = casas.includes(q.casa) ? [q.forma, q.casa] : escolherForma(q.pc, qual);
   return { ...q, notas: vozeamento(qual, forma, casa) };
@@ -953,8 +1073,8 @@ function tocarProg(q, t) {
   q.acordes.forEach((notas, i) => {
     acenderSlot(i, t);
     const ult = i === q.acordes.length - 1;
-    if (q.timbre === 'vox') coro(notas, t, (ult ? 1.5 : passo) - 0.12, { reg: S.cfg.reg, vogal: S.cfg.vogal });
-    else batida(notas, t, ult ? 1.8 : passo, 0.55);
+    if (ehVoz(q.timbre)) coro(notas, t, (ult ? 1.5 : passo) - 0.12, { reg: S.cfg.reg, vogal: S.cfg.vogal });
+    else batida(notas, t, ult ? 1.8 : passo, 0.55, q.timbre);
     t += passo;
   });
   return t + 0.8;
@@ -963,7 +1083,7 @@ function tocarUmAcordeProg(i) {
   if (!Q || Q.tipo !== 'prog') return;
   const t = novaTomada(); acenderSlot(i, t);
   const notas = Q.acordes[i];
-  if (Q.timbre === 'vox') coro(notas, t, 1.3, { reg: S.cfg.reg, vogal: S.cfg.vogal }); else batida(notas, t, 1.8, 0.55);
+  if (ehVoz(Q.timbre)) coro(notas, t, 1.3, { reg: S.cfg.reg, vogal: S.cfg.vogal }); else batida(notas, t, 1.8, 0.55, Q.timbre);
 }
 function acenderSlot(i, quando) {
   setTimeout(() => {
@@ -1023,7 +1143,7 @@ function avaliarProg() {
 function respostaProg(id) {
   if (Q.respondida) { // depois de corrigir: tocar um grau = ouvir aquele acorde no tom
     const t = novaTomada(); const [notas] = vozearProg(Q.tom, [id], Q.timbre);
-    if (Q.timbre === 'vox') coro(notas, t, 1.3, { reg: S.cfg.reg, vogal: S.cfg.vogal }); else batida(notas, t, 1.8, 0.55);
+    if (ehVoz(Q.timbre)) coro(notas, t, 1.3, { reg: S.cfg.reg, vogal: S.cfg.vogal }); else batida(notas, t, 1.8, 0.55, Q.timbre);
     return;
   }
   Q.resp.push(id); desenharSlots();
@@ -1214,8 +1334,30 @@ function avaliarComp() {
   desenharMeta();
   revelarBraco();
 }
+// quais intervalos entram na comparação: os escolhidos por ele (2 ou mais) ou, sem escolha, os já liberados
+const poolComp = () => (S.cfg.compSel || []).length >= 2 ? S.cfg.compSel : S.trilhas.comp.ativos;
+function desenharSelComp() {
+  const box = $('#comp-sel'), sel = S.cfg.compSel || [];
+  box.innerHTML = `<p class="passo" style="margin:0 0 8px">Quais intervalos comparar?</p><div class="sel-int"></div>
+    <p class="nota-aj">${sel.length >= 2 ? sel.length + ' escolhidos.' : sel.length === 1 ? 'Escolha mais um (mínimo 2).' : 'Sem escolha: usa os que você já liberou (' + S.trilhas.comp.ativos.length + ').'}</p>
+    <div class="acoes" style="justify-content:center"><button class="chip" id="sel-lib">Usar os liberados</button><button class="chip" id="sel-todos">Todos</button><button class="btn" id="sel-ok">Pronto</button></div>`;
+  const grade = box.querySelector('.sel-int');
+  ORDEM_INT.forEach(id => {
+    const b = el('button', 'sel' + (sel.includes(id) ? ' on' : ''), `<b>${I[id].abrev}</b><small>${I[id].nome}</small>`);
+    b.onclick = () => { const a = S.cfg.compSel = (S.cfg.compSel || []).slice(); const i = a.indexOf(id); i >= 0 ? a.splice(i, 1) : a.push(id); aplicarSelComp(); };
+    grade.appendChild(b);
+  });
+  $('#sel-lib').onclick = () => { S.cfg.compSel = []; aplicarSelComp(); };
+  $('#sel-todos').onclick = () => { S.cfg.compSel = ORDEM_INT.slice(); aplicarSelComp(); };
+  $('#sel-ok').onclick = () => { box.hidden = true; $('#comp-escolher').classList.remove('on'); };
+}
+function aplicarSelComp() {
+  S.cfg.compSel.sort((a, b) => I[a].st - I[b].st); salvar();
+  desenharSelComp(); mudarQtdComp(0);
+  if (Q && Q.tipo === 'comp' && !Q.respondida) { novaPergunta(false); $('#estado').textContent = 'Toque no botão para ouvir.'; }
+}
 function mudarQtdComp(d) {
-  const max = Math.min(5, S.trilhas.comp.ativos.length);
+  const max = Math.min(5, poolComp().length);
   S.cfg.compN = String(Math.max(2, Math.min(max, (+S.cfg.compN || 2) + d))); salvar();
   $('#comp-n').textContent = S.cfg.compN + ' intervalos';
   $('#comp-menos').disabled = +S.cfg.compN <= 2; $('#comp-mais').disabled = +S.cfg.compN >= max;
@@ -1223,7 +1365,7 @@ function mudarQtdComp(d) {
 }
 /* ---------- melodia: tocar, casas, resposta por botão ou tocando de volta */
 function tocarMel(q, t, comCadencia = true) {
-  if (comCadencia) t = cadencia(q.tom, t) + 0.25;
+  if (comCadencia) t = cadencia(q.tom, t, q.timbre) + 0.25;
   q.notas.forEach((m, i) => { tocarNota(m, t, q.timbre, 0.55); acenderSlot(i, t); t += 0.62; });
   return t + 0.4;
 }
@@ -1332,7 +1474,7 @@ function tocarPergunta() {
   if (!Q) return;
   let t = novaTomada();
   if (Q.tipo === 'graus') {
-    t = cadencia(Q.tom, t) + 0.15;
+    t = cadencia(Q.tom, t, Q.timbre) + 0.15;
     if (Q.modo !== 'alvo') { tocarNota(Q.midi, t, Q.timbre, 1.1); t += 1.1; }
   } else if (Q.tipo === 'prog') t = tocarProg(Q, t);
   else if (Q.tipo === 'mel') t = tocarMel(Q, t);
@@ -1349,7 +1491,7 @@ function soNota() {
   const t = novaTomada(); tocarNota(Q.midi, t, Q.timbre, 1.1); marcarTocando(t + 1.1);
   if (Q.modo === 'repetir' && MIC.stream && !Q.respondida) escutarDepois(t + 1.9);
 }
-function soCadencia() { if (!Q || (Q.tipo !== 'graus' && Q.tipo !== 'mel')) return; const t = novaTomada(); marcarTocando(cadencia(Q.tom, t)); }
+function soCadencia() { if (!Q || (Q.tipo !== 'graus' && Q.tipo !== 'mel')) return; const t = novaTomada(); marcarTocando(cadencia(Q.tom, t, Q.timbre)); }
 function tonica() {
   if (!Q || (Q.tipo !== 'graus' && Q.tipo !== 'mel')) return;
   const t = novaTomada(); const m = perto(Q.tom, Q.midi);
@@ -1745,7 +1887,7 @@ function mostrarIntro(ids, primeira) {
     if (tk === 'graus') {
       const [lo, hi] = timbre === 'gtr' ? FAIXA.gtr : FAIXA[S.cfg.reg];
       const tom = Math.floor(Math.random() * 12);
-      t = cadencia(tom, t) + 0.2;
+      t = cadencia(tom, t, timbre) + 0.2;
       seq.forEach(id => {
         const pc = (tom + G[id].st) % 12; const ops = []; for (let m = lo; m <= hi; m++) if (m % 12 === pc) ops.push(m);
         const m = rnd(ops);
@@ -1761,7 +1903,7 @@ function mostrarIntro(ids, primeira) {
       let base = 52; while (base % 12 !== tom) base++;
       const frases = primeira ? [[0, 2, 4, 2, 0]].map(f => f.map(x => base + x))
         : [0, 1, 2].map(() => gerarMel(tom, TR().ativos, ids[0], 4, timbre));
-      t = cadencia(tom, t) + 0.25;
+      t = cadencia(tom, t, timbre) + 0.25;
       frases.forEach(ns => {
         ns.forEach(m => { tocarNota(m, t, timbre, 0.55); acender(idDoSt(m - tom), t); t += 0.62; });
         t += 0.7;
@@ -1778,7 +1920,7 @@ function mostrarIntro(ids, primeira) {
     } else if (tk === 'acordes') {
       seq.forEach(id => {
         const pc = Math.floor(Math.random() * 12), [forma, casa] = escolherForma(pc, id);
-        const q = { timbre, notas: timbre === 'vox' ? acordeVoz(pc, id) : vozeamento(id, forma, casa) };
+        const q = { timbre, notas: ehVoz(timbre) ? acordeVoz(pc, id) : vozeamento(id, forma, casa) };
         acender(id, t); t = tocarAcorde(q, t) + 0.5;
       });
     } else {
@@ -1874,6 +2016,11 @@ function desenharProgresso() {
    LABORATÓRIO DE SOM
    ===================================================================== */
 function montarLab() {
+  INSTRUMENTOS.filter(i => !['gtr', 'vox', 'coral', 'mix'].includes(i.v)).forEach(i => {
+    const b = el('button', 'chip', i.ico + ' ' + i.nome);
+    b.onclick = () => { let t = novaTomada(); [0, 4, 7, 12].forEach(s => { tocarNota(55 + s, t, i.v, 0.4); t += 0.42; }); batida([55, 59, 62, 67], t + 0.1, 1.6, 0.55, i.v); };
+    $('#lab-inst').appendChild(b);
+  });
   const nomes = ['Mi', 'Lá', 'Ré', 'Sol', 'Si', 'Mi'];
   AFINACAO.forEach((m, i) => { const b = el('button', 'chip', `${6 - i}ª ${nomes[i]}`); b.onclick = () => violao(m, novaTomada(), 0.9); $('#lab-cordas').appendChild(b); });
   [['Mi', 4, 'maj'], ['Lá menor', 9, 'min'], ['Sol', 7, 'maj'], ['Dó', 0, 'maj'], ['Fá (pestana)', 5, 'maj'], ['Si7', 11, 'dom7']].forEach(([n, pc, q]) => {
@@ -1974,7 +2121,7 @@ function abrirTrilha() {
   $('#linha-canc').hidden = !int;
   $('#ex-nome').textContent = exAtual().nome;
   $('#escolha').hidden = true; $('#treino').hidden = false; $('#resultado').hidden = true;
-  $('#comp-qtd').hidden = tk !== 'comp'; mudarQtdComp(0);
+  $('#comp-qtd').hidden = tk !== 'comp'; $('#comp-escolher').hidden = tk !== 'comp'; $('#comp-sel').hidden = true; mudarQtdComp(0);
   novaSessao();
   $('#seg-tet').hidden = tk !== 'prog';
   $('#linha-resp').hidden = tk === 'prog' || tk === 'comp';   // progressão: só botões
@@ -1990,10 +2137,11 @@ function iniciar() {
   // trocar o som vale já para a pergunta seguinte: se a atual não foi respondida, ela é refeita no som novo
   const refazer = () => { if (!$('#pergunta').hidden && Q && !Q.respondida) { novaPergunta(false); $('#estado').textContent = 'Som trocado. Toque na boca do violão.'; } };
   // Grave/Aguda: faixa da voz do app e, quando ele canta, a faixa da voz dele
-  const regVisivel = () => { $('#seg-reg').hidden = S.cfg.timbre === 'gtr' && S.cfg.resposta === 'botoes'; };
+  const regVisivel = () => { $('#seg-reg').hidden = !ehVoz(S.cfg.timbre) && S.cfg.timbre !== 'mix' && S.cfg.resposta === 'botoes'; };
   seg('#seg-dir', 'dir', abrirTrilha);
   seg('#seg-tet', 'tetrades', () => { if (!$('#pergunta').hidden) { novaPergunta(false); $('#estado').textContent = 'Toque na boca do violão para começar.'; } });
   seg('#seg-canc', 'cancoes', () => { if (!$('#pergunta').hidden) { desenharBotoes(); if (Q && Q.respondida) $('#graus').hidden = false; } });
+  $('#seg-timbre').innerHTML = INSTRUMENTOS.map(i => `<button data-v="${i.v}"><span>${i.ico}</span>${i.nome}</button>`).join('');
   seg('#seg-timbre', 'timbre', () => { regVisivel(); refazer(); });
   seg('#seg-reg', 'reg', refazer);
   seg('#seg-mresp', 'mresp', () => { if (!$('#pergunta').hidden) { novaPergunta(false); $('#estado').textContent = 'Resposta trocada. Toque na boca do violão.'; } });
@@ -2019,6 +2167,7 @@ $('#b-apaga').onclick = apagar;
 $('#b-voltar').onclick = mostrarEscolha;
 $('#comp-menos').onclick = () => mudarQtdComp(-1);
 $('#comp-mais').onclick = () => mudarQtdComp(1);
+$('#comp-escolher').onclick = () => { const b = $('#comp-sel'); b.hidden = !b.hidden; $('#comp-escolher').classList.toggle('on', !b.hidden); if (!b.hidden) desenharSelComp(); };
 $('#b-ajustes').onclick = () => { const a = $('#ajustes'); a.hidden = !a.hidden; $('#b-ajustes').setAttribute('aria-expanded', String(!a.hidden)); };
 $('#br-escala').onclick = tocarEscalaMapa;
 $('#br-cad').onclick = () => cadencia(+S.cfg.brtom, novaTomada());
@@ -2044,7 +2193,7 @@ document.addEventListener('keydown', e => {
 montarLab();
 iniciar();
 // gancho para testes automáticos
-window.__ouvido = { proxima, sessao: () => SESSAO, mudarQtdComp, caminho, posicoesDe, desenharBraco, desenharMapa, revelarBraco, gerarMel, idDoSt, avaliarMel, PG, gerarProg, vozearProg, ACORDES, FORMAS_AC, vozeamento, casasAcorde, escolherForma, A, MIC, yin, escutar, avaliarCanto, audio, violao, voz, novaTomada, cordaBuffer, acordeViolao, nomeNota, nomeTom, migrar, estado: () => S, pergunta: () => Q, responder, checarLiberacao, trilha: trilhaAtual };
+window.__ouvido = { poolComp, aplicarSelComp, instrumento, INSTRUMENTOS, tocarNota, batida, proxima, sessao: () => SESSAO, mudarQtdComp, caminho, posicoesDe, desenharBraco, desenharMapa, revelarBraco, gerarMel, idDoSt, avaliarMel, PG, gerarProg, vozearProg, ACORDES, FORMAS_AC, vozeamento, casasAcorde, escolherForma, A, MIC, yin, escutar, avaliarCanto, audio, violao, voz, novaTomada, cordaBuffer, acordeViolao, nomeNota, nomeTom, migrar, estado: () => S, pergunta: () => Q, responder, checarLiberacao, trilha: trilhaAtual };
 })();
 </script>
 
